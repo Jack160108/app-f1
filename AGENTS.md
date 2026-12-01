@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP1**                                             |
-| Ultimo mini-progetto completato | MP0                                                 |
-| Prossima azione concreta        | Avviare MP1 (modello di dominio in `src/domain/`)   |
+| Mini-progetto corrente          | **MP2**                                             |
+| Ultimo mini-progetto completato | MP1                                                 |
+| Prossima azione concreta        | Avviare MP2 (client HTTP e rate limiter in `src/lib/`) |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP0: setup Next.js e tooling                        |
+| Ultimo commit                   | MP1: modello di dominio con schemi Zod              |
 
 ---
 
@@ -173,14 +173,14 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** `pnpm dev` mostra una home placeholder; `pnpm lint && pnpm typecheck && pnpm test && pnpm build` passano.
 
-#### MP1: Modello di dominio `[ ]`
+#### MP1: Modello di dominio `[x]`
 
 **Obiettivo:** tipi e schemi indipendenti da qualsiasi API.
 
-- [ ] In `src/domain/` definire: `Season`, `Race`, `Circuit`, `Driver`, `Constructor`, `RaceResult`, `QualifyingResult`, `SprintResult`, `DriverStanding`, `ConstructorStanding`
-- [ ] Schemi Zod + tipi inferiti
-- [ ] Gestire casi reali: pilota ritirato (stato/motivo), tempo mancante, giro più veloce, punti con decimali, gare senza sprint, stagioni vecchie senza qualifica
-- [ ] Test di validazione con oggetti di esempio
+- [x] In `src/domain/` definire: `Season`, `Race`, `Circuit`, `Driver`, `Constructor`, `RaceResult`, `QualifyingResult`, `SprintResult`, `DriverStanding`, `ConstructorStanding`
+- [x] Schemi Zod + tipi inferiti
+- [x] Gestire casi reali: pilota ritirato (stato/motivo), tempo mancante, giro più veloce, punti con decimali, gare senza sprint, stagioni vecchie senza qualifica
+- [x] Test di validazione con oggetti di esempio
 
 **DoD:** tipi esportati da `src/domain/index.ts`; test che coprono casi validi e invalidi; zero `any`.
 
@@ -350,6 +350,7 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | (inizio) | -   | Provider astratti dietro interfacce           | Passare da storico a live senza toccare l'UI                                                                            |
 | 2026-12-01 | MP0 | Rimosso scaffold Vite/React preesistente, adottato Next.js 16 App Router | Allineare il repo ad AGENTS.md e allo stack dello scope; il codice Vite era fuori stack |
 | 2026-12-01 | MP0 | Stack: Next.js 16.4.6, Tailwind 4 via @tailwindcss/turbopack, Vitest 5 + Testing Library, Prettier | Versioni stabili correnti; `typecheck` esegue `next typegen` per generare i tipi delle route |
+| 2026-12-01 | MP1 | Zod 4.6.7 per gli schemi di dominio, con risultati annidati (driver/costruttore) e campi opzionali `nullable` | Validazione ai confini e zero `any`; null espliciti per dati assenti (tempi, giri veloci, posizioni dei ritirati) invece di campi omessi |
 
 ---
 
@@ -361,6 +362,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | -------- | -------------- | --- | ------------------- | ------------------------------- | -------- |
 | (inizio) | pianificazione | -   | Creato questo piano | Iniziare MP0                    | -        |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP0 | Next.js 16 + TS strict + Tailwind, ESLint, Prettier, Vitest, struttura cartelle, `.env.example`, placeholder home | Iniziare MP1 in `src/domain/` | `pnpm` assente, installato via npm; scaffold Vite preesistente rimosso su richiesta |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP1 | Modello di dominio in `src/domain/` con schemi Zod, tipi inferiti ed export da `index.ts`; 29 test su casi validi e invalidi | Iniziare MP2: `src/lib/http.ts` e `src/lib/rate-limiter.ts`, poi client Jolpica | nessuno |
 
 ---
 
