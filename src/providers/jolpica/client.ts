@@ -1,0 +1,361 @@
+import { z } from "zod";
+import type { ZodError } from "zod";
+
+import type { HttpClient } from "@/lib/http";
+import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
+
+import {
+  rawConstructorStandingsResponseSchema,
+  rawDriverStandingsResponseSchema,
+  rawQualifyingResponseSchema,
+  rawResultsResponseSchema,
+  rawScheduleResponseSchema,
+  rawSeasonsResponseSchema,
+  rawSprintResponseSchema,
+  type RawConstructorStanding,
+  type RawConstructorStandingsList,
+  type RawDriverStanding,
+  type RawDriverStandingsList,
+  type RawQualifyingResult,
+  type RawRace,
+  type RawRaceWithQualifying,
+  type RawRaceWithResults,
+  type RawRaceWithSprint,
+  type RawResult,
+  type RawSeason,
+} from "./schemas";
+
+export const JOLPICA_BASE_URL = "https://api.jolpi.ca/ergast/f1/";
+export const JOLPICA_USER_AGENT = "PITWALL/0.1.0";
+export const JOLPICA_RATE_LIMIT = {
+  burst: 4,
+  sustained: 500,
+  sustainedIntervalMs: 60 * 60 * 1000,
+} as const;
+
+const MAX_PAGE_SIZE = 100;
+
+export interface JolpicaClientOptions {
+  http: HttpClient;
+  baseUrl?: string;
+  rateLimiter?: RateLimiter;
+  userAgent?: string;
+  pageSize?: number;
+  maxPages?: number;
+}
+
+export interface JolpicaClient {
+  getSeasons(): Promise<RawSeason[]>;
+  getSchedule(season: number): Promise<RawRace[]>;
+  getRaceResults(season: number, round: number): Promise<RawRaceWithResults[]>;
+  getQualifyingResults(
+    season: number,
+    round: number,
+  ): Promise<RawRaceWithQualifying[]>;
+  getSprintResults(season: number, round: number): Promise<RawRaceWithSprint[]>;
+  getDriverStandings(
+    season: number,
+    round?: number,
+  ): Promise<RawDriverStandingsList[]>;
+  getConstructorStandings(
+    season: number,
+    round?: number,
+  ): Promise<RawConstructorStandingsList[]>;
+}
+
+export class JolpicaResponseError extends Error {
+  readonly url: string;
+  readonly zodError: ZodError;
+
+  constructor(url: string, zodError: ZodError) {
+    const details = zodError.issues
+      .slice(0, 3)
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+    super(
+      `Invalid Jolpica response from ${url}${details ? ` (${details})` : ""}`,
+    );
+    this.name = "JolpicaResponseError";
+    this.url = url;
+    this.zodError = zodError;
+  }
+}
+
+export class JolpicaPaginationError extends Error {
+  constructor(url: string, maxPages: number) {
+    super(`Pagination for ${url} exceeded ${maxPages} pages`);
+    this.name = "JolpicaPaginationError";
+  }
+}
+
+interface PageQuery {
+  limit: number;
+  offset: number;
+}
+
+interface PageMeta {
+  limit: string;
+  offset: string;
+  total: string;
+}
+
+interface SeasonRoundKey {
+  season: string;
+  round?: string | null;
+}
+
+async function collectPages<TPage>(
+  url: (query: PageQuery) => string,
+  fetchPage: (pageUrl: string) => Promise<TPage>,
+  getMeta: (page: TPage) => PageMeta,
+  pageSize: number,
+  maxPages: number,
+): Promise<TPage[]> {
+  const pages: TPage[] = [];
+  let offset = 0;
+
+  for (let index = 0; index < maxPages; index += 1) {
+    const pageUrl = url({ limit: pageSize, offset });
+    const page = await fetchPage(pageUrl);
+    pages.push(page);
+
+    const meta = getMeta(page);
+    const total = Number(meta.total);
+    const limit = Number(meta.limit);
+    const pageOffset = Number(meta.offset);
+
+    if (
+      !Number.isFinite(total) ||
+      !Number.isFinite(limit) ||
+      !Number.isFinite(pageOffset)
+    ) {
+      throw new JolpicaPaginationError(pageUrl, maxPages);
+    }
+    if (total <= 0) {
+      return pages;
+    }
+
+    offset = pageOffset + (limit > 0 ? limit : pageSize);
+    if (offset >= total) {
+      return pages;
+    }
+  }
+
+  throw new JolpicaPaginationError(url({ limit: pageSize, offset }), maxPages);
+}
+
+function mergeBySeasonRound<TEntity extends SeasonRoundKey, TItem>(
+  pages: TEntity[][],
+  getItems: (entity: TEntity) => TItem[],
+  withItems: (entity: TEntity, items: TItem[]) => TEntity,
+): TEntity[] {
+  const merged = new Map<string, TEntity>();
+
+  for (const entities of pages) {
+    for (const entity of entities) {
+      const key = `${entity.season}:${entity.round ?? ""}`;
+      const existing = merged.get(key);
+      if (existing === undefined) {
+        merged.set(key, withItems(entity, [...getItems(entity)]));
+        continue;
+      }
+      merged.set(
+        key,
+        withItems(existing, [...getItems(existing), ...getItems(entity)]),
+      );
+    }
+  }
+
+  return [...merged.values()];
+}
+
+function assertSeason(season: number): void {
+  if (!Number.isInteger(season) || season < 1950) {
+    throw new RangeError(
+      "season must be an integer greater than or equal to 1950",
+    );
+  }
+}
+
+function assertRound(round: number): void {
+  if (!Number.isInteger(round) || round < 1) {
+    throw new RangeError("round must be a positive integer");
+  }
+}
+
+export function createJolpicaClient(
+  options: JolpicaClientOptions,
+): JolpicaClient {
+  const pageSize = options.pageSize ?? MAX_PAGE_SIZE;
+  const maxPages = options.maxPages ?? 100;
+  const userAgent = options.userAgent ?? JOLPICA_USER_AGENT;
+
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+    throw new RangeError(
+      `pageSize must be an integer between 1 and ${MAX_PAGE_SIZE}`,
+    );
+  }
+  if (!Number.isInteger(maxPages) || maxPages < 1) {
+    throw new RangeError("maxPages must be a positive integer");
+  }
+
+  const configuredBaseUrl =
+    options.baseUrl ?? process.env.JOLPICA_BASE_URL ?? JOLPICA_BASE_URL;
+  const trimmedBaseUrl = configuredBaseUrl.trim();
+  if (trimmedBaseUrl === "") {
+    throw new RangeError("baseUrl must not be empty");
+  }
+  const baseUrl = trimmedBaseUrl.endsWith("/")
+    ? trimmedBaseUrl
+    : `${trimmedBaseUrl}/`;
+  const rateLimiter =
+    options.rateLimiter ?? new TokenBucketRateLimiter(JOLPICA_RATE_LIMIT);
+
+  async function request<TSchema extends z.ZodType>(
+    url: string,
+    schema: TSchema,
+  ): Promise<z.output<TSchema>> {
+    const payload = await options.http.getJson(url, {
+      headers: { Accept: "application/json", "User-Agent": userAgent },
+      beforeRequest: () => rateLimiter.acquire(),
+    });
+    const parsed = schema.safeParse(payload);
+    if (!parsed.success) {
+      throw new JolpicaResponseError(url, parsed.error);
+    }
+    return parsed.data;
+  }
+
+  function paginatedUrl(path: string, query: PageQuery): string {
+    const url = new URL(path);
+    url.searchParams.set("limit", String(query.limit));
+    url.searchParams.set("offset", String(query.offset));
+    return url.toString();
+  }
+
+  return {
+    async getSeasons() {
+      const pages = await collectPages(
+        (query) => paginatedUrl(`${baseUrl}seasons/`, query),
+        (url) => request(url, rawSeasonsResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return pages.flatMap((page) => page.MRData.SeasonTable.Seasons);
+    },
+
+    async getSchedule(season) {
+      assertSeason(season);
+      const pages = await collectPages(
+        (query) => paginatedUrl(`${baseUrl}${season}/races/`, query),
+        (url) => request(url, rawScheduleResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return pages.flatMap((page) => page.MRData.RaceTable.Races);
+    },
+
+    async getRaceResults(season, round) {
+      assertSeason(season);
+      assertRound(round);
+      const pages = await collectPages(
+        (query) => paginatedUrl(`${baseUrl}${season}/${round}/results/`, query),
+        (url) => request(url, rawResultsResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getQualifyingResults(season, round) {
+      assertSeason(season);
+      assertRound(round);
+      const pages = await collectPages(
+        (query) =>
+          paginatedUrl(`${baseUrl}${season}/${round}/qualifying/`, query),
+        (url) => request(url, rawQualifyingResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithQualifying, RawQualifyingResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.QualifyingResults,
+        (race, QualifyingResults) => ({ ...race, QualifyingResults }),
+      );
+    },
+
+    async getSprintResults(season, round) {
+      assertSeason(season);
+      assertRound(round);
+      const pages = await collectPages(
+        (query) => paginatedUrl(`${baseUrl}${season}/${round}/sprint/`, query),
+        (url) => request(url, rawSprintResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithSprint, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.SprintResults,
+        (race, SprintResults) => ({ ...race, SprintResults }),
+      );
+    },
+
+    async getDriverStandings(season, round) {
+      assertSeason(season);
+      if (round !== undefined) {
+        assertRound(round);
+      }
+      const path =
+        round === undefined
+          ? `${baseUrl}${season}/driverstandings/`
+          : `${baseUrl}${season}/${round}/driverstandings/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawDriverStandingsResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawDriverStandingsList, RawDriverStanding>(
+        pages.map((page) => page.MRData.StandingsTable.StandingsLists),
+        (list) => list.DriverStandings,
+        (list, DriverStandings) => ({ ...list, DriverStandings }),
+      );
+    },
+
+    async getConstructorStandings(season, round) {
+      assertSeason(season);
+      if (round !== undefined) {
+        assertRound(round);
+      }
+      const path =
+        round === undefined
+          ? `${baseUrl}${season}/constructorstandings/`
+          : `${baseUrl}${season}/${round}/constructorstandings/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawConstructorStandingsResponseSchema),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<
+        RawConstructorStandingsList,
+        RawConstructorStanding
+      >(
+        pages.map((page) => page.MRData.StandingsTable.StandingsLists),
+        (list) => list.ConstructorStandings,
+        (list, ConstructorStandings) => ({ ...list, ConstructorStandings }),
+      );
+    },
+  };
+}

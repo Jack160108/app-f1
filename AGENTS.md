@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP2**                                             |
-| Ultimo mini-progetto completato | MP1                                                 |
-| Prossima azione concreta        | Avviare MP2 (client HTTP e rate limiter in `src/lib/`) |
+| Mini-progetto corrente          | **MP3**                                             |
+| Ultimo mini-progetto completato | MP2                                                 |
+| Prossima azione concreta        | Avviare MP3: interfaccia `Cache` con TTL in `src/lib/cache.ts`, poi integrarla nel client Jolpica |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP1: modello di dominio con schemi Zod              |
+| Ultimo commit                   | MP2: client HTTP Jolpica, rate limiter e schemi raw |
 
 ---
 
@@ -184,16 +184,16 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** tipi esportati da `src/domain/index.ts`; test che coprono casi validi e invalidi; zero `any`.
 
-#### MP2: Client HTTP Jolpica `[ ]`
+#### MP2: Client HTTP Jolpica `[x]`
 
 **Obiettivo:** chiamare Jolpica in modo sicuro e rispettoso.
 
-- [ ] `src/lib/http.ts`: fetch con timeout, retry con backoff su 429/5xx, errori tipizzati
-- [ ] `src/lib/rate-limiter.ts`: limiter configurabile (burst + sostenuto)
-- [ ] `src/providers/jolpica/client.ts`: funzioni per gli endpoint della sezione 3, con paginazione automatica (`limit`/`offset`/`MRData.total`)
-- [ ] Salvare in `tests/fixtures/jolpica/` una risposta reale per ogni endpoint usato (anche una stagione moderna e una vecchia)
-- [ ] Risposte validate con Zod "raw" (schemi dello shape grezzo Jolpica)
-- [ ] Test con fetch mockato che usano le fixture, inclusi retry e limiter
+- [x] `src/lib/http.ts`: fetch con timeout, retry con backoff su 429/5xx, errori tipizzati
+- [x] `src/lib/rate-limiter.ts`: limiter configurabile (burst + sostenuto)
+- [x] `src/providers/jolpica/client.ts`: funzioni per gli endpoint della sezione 3, con paginazione automatica (`limit`/`offset`/`MRData.total`)
+- [x] Salvare in `tests/fixtures/jolpica/` una risposta reale per ogni endpoint usato (anche una stagione moderna e una vecchia)
+- [x] Risposte validate con Zod "raw" (schemi dello shape grezzo Jolpica)
+- [x] Test con fetch mockato che usano le fixture, inclusi retry e limiter
 
 **DoD:** test verdi senza rete; un piccolo script `pnpm tsx scripts/smoke-jolpica.ts` (opzionale, manuale) stampa il calendario del 2023.
 
@@ -351,6 +351,11 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP0 | Rimosso scaffold Vite/React preesistente, adottato Next.js 16 App Router | Allineare il repo ad AGENTS.md e allo stack dello scope; il codice Vite era fuori stack |
 | 2026-12-01 | MP0 | Stack: Next.js 16.4.6, Tailwind 4 via @tailwindcss/turbopack, Vitest 5 + Testing Library, Prettier | Versioni stabili correnti; `typecheck` esegue `next typegen` per generare i tipi delle route |
 | 2026-12-01 | MP1 | Zod 4.6.7 per gli schemi di dominio, con risultati annidati (driver/costruttore) e campi opzionali `nullable` | Validazione ai confini e zero `any`; null espliciti per dati assenti (tempi, giri veloci, posizioni dei ritirati) invece di campi omessi |
+| 2026-12-01 | MP2 | Rate limiter: token bucket con burst 4 e sustained 500/h (valori da `docs/rate_limits.md` Jolpica), coda FIFO e clock/sleep iniettabili | Rispetta i limiti ufficiali; test deterministici senza attese reali |
+| 2026-12-01 | MP2 | HTTP: timeout con AbortController, retry solo su 429/5xx e errori di rete, backoff esponenziale con jitter, `Retry-After` rispettato; hook `beforeRequest` eseguito a ogni tentativo | I retry non devono aggirare il rate limiter; errori tipizzati (`timeout`, `network`, `http`, `parse`) |
+| 2026-12-01 | MP2 | Risposte grezze validate con schemi Zod in `providers/jolpica/schemas.ts`; il client restituisce shape raw validate, il mapping al dominio resta a MP4 | Validazione ai confini e nessun tipo Jolpica fuori dal provider dopo MP4 |
+| 2026-12-01 | MP2 | Fixture reali scaricate da `api.jolpi.ca` il 2026-12-01 con User-Agent `PITWALL/0.1.0`; il client invia sempre uno User-Agent custom | La doc ufficiale lo richiede; fixture versionate in `tests/fixtures/jolpica/README.md` |
+| 2026-12-01 | MP2 | Aggiunta devDependency `tsx` (con `allowBuilds: esbuild: true` in `pnpm-workspace.yaml`) | Necessaria per lo script manuale `pnpm tsx scripts/smoke-jolpica.ts` previsto dalla DoD |
 
 ---
 
@@ -363,6 +368,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | (inizio) | pianificazione | -   | Creato questo piano | Iniziare MP0                    | -        |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP0 | Next.js 16 + TS strict + Tailwind, ESLint, Prettier, Vitest, struttura cartelle, `.env.example`, placeholder home | Iniziare MP1 in `src/domain/` | `pnpm` assente, installato via npm; scaffold Vite preesistente rimosso su richiesta |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP1 | Modello di dominio in `src/domain/` con schemi Zod, tipi inferiti ed export da `index.ts`; 29 test su casi validi e invalidi | Iniziare MP2: `src/lib/http.ts` e `src/lib/rate-limiter.ts`, poi client Jolpica | nessuno |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP2 | HTTP client con timeout/retry, token bucket rate limiter, client Jolpica con paginazione e schemi raw Zod, 19 fixture reali, 29 test nuovi (58 totali), smoke script 2023 verificato | Avviare MP3: `Cache` con TTL e integrazione nel client Jolpica | nessuno |
 
 ---
 
