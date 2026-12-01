@@ -2,6 +2,7 @@ export * from "./circuit";
 export * from "./common";
 export * from "./constructor";
 export * from "./driver";
+export * from "./live-snapshot";
 export * from "./race";
 export * from "./result";
 export * from "./season";
