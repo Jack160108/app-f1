@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP5**                                             |
-| Ultimo mini-progetto completato | MP4                                                 |
-| Prossima azione concreta        | Avviare MP5: route handlers `/api/seasons`, `/api/seasons/[season]/schedule`, `/api/seasons/[season]/races/[round]`, `/api/seasons/[season]/standings`; usare `getHistoricalProvider()` e un provider finto nei test |
+| Mini-progetto corrente          | **MP6**                                             |
+| Ultimo mini-progetto completato | MP5                                                 |
+| Prossima azione concreta        | Avviare MP6: layout responsive e pagina calendario con selettore stagione (default ultima disponibile), consumando `/api/seasons` e `/api/seasons/[season]/schedule` |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP4: mapper Jolpica, provider e factory             |
+| Ultimo commit                   | MP5: route handlers API interne                     |
 
 ---
 
@@ -220,16 +220,16 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** tutti i metodi dell'interfaccia coperti da test; nessun tipo "Jolpica" esce dal provider.
 
-#### MP5: API interne (route handlers) `[ ]`
+#### MP5: API interne (route handlers) `[x]`
 
 **Obiettivo:** il frontend parla solo con noi.
 
-- [ ] `GET /api/seasons`
-- [ ] `GET /api/seasons/[season]/schedule`
-- [ ] `GET /api/seasons/[season]/races/[round]` (gara + qualifica + sprint se presente)
-- [ ] `GET /api/seasons/[season]/standings` (piloti e costruttori)
-- [ ] Validazione dei parametri, errori JSON coerenti (400/404/502), header di cache
-- [ ] Test dei route handler con provider finto
+- [x] `GET /api/seasons`
+- [x] `GET /api/seasons/[season]/schedule`
+- [x] `GET /api/seasons/[season]/races/[round]` (gara + qualifica + sprint se presente)
+- [x] `GET /api/seasons/[season]/standings` (piloti e costruttori)
+- [x] Validazione dei parametri, errori JSON coerenti (400/404/502), header di cache
+- [x] Test dei route handler con provider finto
 
 **DoD:** tutti gli endpoint rispondono con JSON validato dal dominio; errori gestiti; test verdi.
 
@@ -362,6 +362,10 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP4 | `position` nullable per classifiche piloti e costruttori nel dominio | Jolpica omette `position` e usa `positionText: "-"` per i non classificati (59 su 81 piloti nella fixture 1950); nullable conserva tutte le righe |
 | 2026-12-01 | MP4 | Mapper puri in `providers/jolpica/mapper.ts`; `JolpicaProvider` + factory `createHistoricalProvider`/`getHistoricalProvider` singleton con file cache in `.cache/jolpica` | Nessun tipo Jolpica esce dal provider; un solo client con rate limiter e cache condivisa per processo |
 | 2026-12-01 | MP4 | Normalizzazioni sui dati grezzi: stringhe vuote (`Q1/Q2/Q3`, tempi, nazionalità) a null, codici pilota non di 3 lettere a null, `status` mancante a `"Unknown"`, posizione qualifica mancante da indice riga + 1 | L'output deve rispettare il dominio anche su risposte reali incomplete; i fallback sono espliciti e testati |
+| 2026-12-01 | MP5 | Risposte API come oggetti: `{ seasons }`, `{ season, races }`, `{ race, results, qualifying, sprint }`, `{ season, drivers, constructors }`; `sprint` sempre array, vuoto se assente | Contratti espliciti ed estendibili senza breaking change; l'UI distingue l'assenza dall'array vuoto quando serve |
+| 2026-12-01 | MP5 | Errori uniformi `{ error: { code, message } }`: 400 parametri invalidi, 404 stagione/gara non trovata, 502 errore upstream o output non conforme al dominio; `Cache-Control: no-store` sugli errori | Codici machine-readable traducibili dall'UI; non cachare risposte fallite |
+| 2026-12-01 | MP5 | `Cache-Control`: elenco stagioni 1 ora; stagioni concluse 1 giorno; stagione corrente/future 10 minuti, con `stale-while-revalidate`; output rivalidato con schemi Zod di dominio prima della risposta | Riduce le chiamate al provider e garantisce il contratto; le stagioni concluse sono immutabili |
+| 2026-12-01 | MP5 | Route handler sottili su factory iniettabili `create*Route(getProvider)` in `app/api/_lib/routes.ts`; in produzione usano `getHistoricalProvider()` | Test dei route handler con provider finto senza mock di modulo; i `params` Promise di Next 16 sono esercitati nei test |
 
 ---
 
@@ -377,6 +381,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP2 | HTTP client con timeout/retry, token bucket rate limiter, client Jolpica con paginazione e schemi raw Zod, 19 fixture reali, 29 test nuovi (58 totali), smoke script 2023 verificato | Avviare MP3: `Cache` con TTL e integrazione nel client Jolpica | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP3 | `Cache` async con implementazione memoria e file (hash chiavi, scritture atomiche, scadenza lazy), policy TTL per stagione, client Jolpica con cache rivalidata da Zod e default in memoria; 25 test nuovi (83 totali), `pnpm build` verde | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; collegare la file cache in `.cache/jolpica` nella factory | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP4 | `HistoricalProvider` in `providers/types.ts`, mapper completi (gare, risultati, qualifica, sprint, classifiche), `JolpicaProvider` e factory singleton con file cache; gestiti ritiri, squalifiche, tempi/fastest lap assenti, fasi qualifica vuote e piloti non classificati; 21 test nuovi (104 totali), `pnpm build` verde | Avviare MP5: route handlers API interne con provider iniettabile nei test | nessuno |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP5 | Quattro route handler API con validazione parametri, errori JSON 400/404/502, header di cache e output rivalidato dal dominio; helper e factory iniettabili in `app/api/_lib/`; 18 test nuovi (122 totali), build verde e smoke test reale su tutti gli endpoint | Avviare MP6: layout e calendario con selettore stagione | nessuno |
 
 ---
 
