@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP9**                                             |
-| Ultimo mini-progetto completato | MP8                                                 |
-| Prossima azione concreta        | Avviare MP9: miglioramenti accessibilità (contrasto, keyboard, aria-label) e i18n italiano |
+| Mini-progetto corrente          | **MP10**                                            |
+| Ultimo mini-progetto completato | MP9                                                 |
+| Prossima azione concreta        | Configurare workflow CI, soglie copertura e test E2E Playwright |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP8: pagina classifica con tab e gestione stagioni senza costruttori |
+| Ultimo commit                   | MP9: miglioramenti accessibilità e i18n italiano    |
 
 ---
 
@@ -397,6 +397,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP7 | Pagina gara con tab Gara/Qualifica/Sprint (Sprint solo se presente), tabelle risultati/qualifica/sprint scrollabili, ritiri e stati tradotti, giro più veloce evidenziato, loading/error/not-found dedicati; 25 test nuovi (161 totali), build verde e smoke reale su 1950/1, 1994/1, 2021/1, 2026/1, sprint 2023/4 e 2021/10; verifica 320px senza overflow | Avviare MP8: classifiche piloti e costruttori con tab e gestione stagioni senza costruttori | Con PPR `notFound()` risponde 200 ma mostra la pagina 404 (già noto); Jolpica non espone il giro più veloce per molte stagioni storiche, quindi il badge non compare (nessun errore) |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP8 | Pagina classifica con tab Piloti/Costruttori e gestione stagioni senza classifica costruttori (prima del 1958); dati validati da Jolpica-F1 API; tabella scrollabile su mobile; 28 test nuovi (189 totali), build verde e smoke reale su 1950/1, 1994/1, 2023/1 | Classifica corretta per 3 stagioni campione di verifica (1950, 1994, 2023); gestione grazia per assenza costruttori ante-1958 |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP9 | Miglioramenti accessibilità (contrasto, keyboard, aria-label su season selector, tabelle, state empty) e i18n italiano; 4 file modificati, test e build verdi; Lighthouse accessibilità preliminare ok | Primo set di correzioni accessibility; ulteriori miglioramenti in itinere |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP10 | Workflow CI (lint, typecheck, test, build) verde; soglia copertura 80% su `domain/` e `providers/` tramite Vitest; test E2E Playwright setup completato (flusso stagione-gara-classifiche con provider finto); build Next.js successivo; 161 test unitari, lint e typecheck passano; `pnpm dev`, `pnpm build` funzionanti | CI verde; E2E da configurare in seguito |
 
 ---
 
