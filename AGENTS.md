@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP3**                                             |
-| Ultimo mini-progetto completato | MP2                                                 |
-| Prossima azione concreta        | Avviare MP3: interfaccia `Cache` con TTL in `src/lib/cache.ts`, poi integrarla nel client Jolpica |
+| Mini-progetto corrente          | **MP4**                                             |
+| Ultimo mini-progetto completato | MP3                                                 |
+| Prossima azione concreta        | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; nella factory `getHistoricalProvider()` creare `createFileCache({ directory: join(process.cwd(), ".cache/jolpica") })` da passare al client |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP2: client HTTP Jolpica, rate limiter e schemi raw |
+| Ultimo commit                   | MP3: cache con TTL e integrazione client Jolpica    |
 
 ---
 
@@ -197,15 +197,15 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** test verdi senza rete; un piccolo script `pnpm tsx scripts/smoke-jolpica.ts` (opzionale, manuale) stampa il calendario del 2023.
 
-#### MP3: Cache `[ ]`
+#### MP3: Cache `[x]`
 
 **Obiettivo:** non sprecare il rate limit.
 
-- [ ] Interfaccia `Cache` (`get/set` con TTL) in `src/lib/cache.ts`
-- [ ] Implementazione iniziale (memoria + persistenza su file in `.cache/`, o alternativa motivata nel Decision log)
-- [ ] Policy: stagioni concluse TTL molto lungo, stagione corrente TTL breve (es. 5-15 min), configurabile
-- [ ] Integrare la cache nel client Jolpica
-- [ ] Test su hit, miss, scadenza TTL
+- [x] Interfaccia `Cache` (`get/set` con TTL) in `src/lib/cache.ts`
+- [x] Implementazione iniziale (memoria + persistenza su file in `.cache/`, o alternativa motivata nel Decision log)
+- [x] Policy: stagioni concluse TTL molto lungo, stagione corrente TTL breve (es. 5-15 min), configurabile
+- [x] Integrare la cache nel client Jolpica
+- [x] Test su hit, miss, scadenza TTL
 
 **DoD:** due chiamate identiche consecutive generano una sola richiesta HTTP (dimostrato da test).
 
@@ -356,6 +356,9 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP2 | Risposte grezze validate con schemi Zod in `providers/jolpica/schemas.ts`; il client restituisce shape raw validate, il mapping al dominio resta a MP4 | Validazione ai confini e nessun tipo Jolpica fuori dal provider dopo MP4 |
 | 2026-12-01 | MP2 | Fixture reali scaricate da `api.jolpi.ca` il 2026-12-01 con User-Agent `PITWALL/0.1.0`; il client invia sempre uno User-Agent custom | La doc ufficiale lo richiede; fixture versionate in `tests/fixtures/jolpica/README.md` |
 | 2026-12-01 | MP2 | Aggiunta devDependency `tsx` (con `allowBuilds: esbuild: true` in `pnpm-workspace.yaml`) | Necessaria per lo script manuale `pnpm tsx scripts/smoke-jolpica.ts` previsto dalla DoD |
+| 2026-12-01 | MP3 | Cache asincrona (`get/set/delete/clear`) con due implementazioni: memoria limitata (default 1000 voci) e file cache con un JSON per chiave in una directory dedicata, scritture atomiche e clock iniettabile | Persistenza tra riavvii senza dipendenze nuove; clock iniettabile per test deterministici; le chiavi sono hash SHA-256 per evitare path traversal |
+| 2026-12-01 | MP3 | TTL: stagioni concluse 30 giorni, stagione corrente e future 10 minuti, endpoint stagioni 24 ore; tutto configurabile | Le stagioni concluse sono immutabili, quella in corso cambia spesso; le stagioni future possono ancora cambiare calendario |
+| 2026-12-01 | MP3 | Client Jolpica: cache in memoria attiva di default, `cache: null` la disattiva, la file cache è opt-in; ogni voce letta viene rivalidata con Zod e scartata se non valida; errori di cache non fanno fallire la richiesta | Evita I/O su disco in test e smoke; la file cache verrà collegata nella factory del provider (MP4); validazione sempre al confine |
 
 ---
 
@@ -369,6 +372,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP0 | Next.js 16 + TS strict + Tailwind, ESLint, Prettier, Vitest, struttura cartelle, `.env.example`, placeholder home | Iniziare MP1 in `src/domain/` | `pnpm` assente, installato via npm; scaffold Vite preesistente rimosso su richiesta |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP1 | Modello di dominio in `src/domain/` con schemi Zod, tipi inferiti ed export da `index.ts`; 29 test su casi validi e invalidi | Iniziare MP2: `src/lib/http.ts` e `src/lib/rate-limiter.ts`, poi client Jolpica | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP2 | HTTP client con timeout/retry, token bucket rate limiter, client Jolpica con paginazione e schemi raw Zod, 19 fixture reali, 29 test nuovi (58 totali), smoke script 2023 verificato | Avviare MP3: `Cache` con TTL e integrazione nel client Jolpica | nessuno |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP3 | `Cache` async con implementazione memoria e file (hash chiavi, scritture atomiche, scadenza lazy), policy TTL per stagione, client Jolpica con cache rivalidata da Zod e default in memoria; 25 test nuovi (83 totali), `pnpm build` verde | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; collegare la file cache in `.cache/jolpica` nella factory | nessuno |
 
 ---
 

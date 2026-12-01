@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { ZodError } from "zod";
 
+import { createMemoryCache, type Cache, type CacheLookup } from "@/lib/cache";
+import { createCacheTtlPolicy, type CacheTtlPolicy } from "@/lib/cache-ttl";
 import type { HttpClient } from "@/lib/http";
 import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
 
@@ -42,6 +44,8 @@ export interface JolpicaClientOptions {
   userAgent?: string;
   pageSize?: number;
   maxPages?: number;
+  cache?: Cache | null;
+  cacheTtl?: CacheTtlPolicy;
 }
 
 export interface JolpicaClient {
@@ -210,11 +214,47 @@ export function createJolpicaClient(
     : `${trimmedBaseUrl}/`;
   const rateLimiter =
     options.rateLimiter ?? new TokenBucketRateLimiter(JOLPICA_RATE_LIMIT);
+  const cache =
+    options.cache === undefined ? createMemoryCache() : options.cache;
+  const cacheTtl = options.cacheTtl ?? createCacheTtlPolicy();
+
+  async function readCached<TSchema extends z.ZodType>(
+    url: string,
+    schema: TSchema,
+  ): Promise<z.output<TSchema> | null> {
+    if (cache === null) {
+      return null;
+    }
+
+    let lookup: CacheLookup;
+    try {
+      lookup = await cache.get(url);
+    } catch {
+      return null;
+    }
+    if (!lookup.hit) {
+      return null;
+    }
+
+    const parsed = schema.safeParse(lookup.value);
+    if (parsed.success) {
+      return parsed.data;
+    }
+
+    await cache.delete(url).catch(() => undefined);
+    return null;
+  }
 
   async function request<TSchema extends z.ZodType>(
     url: string,
     schema: TSchema,
+    ttlMs: number,
   ): Promise<z.output<TSchema>> {
+    const cached = await readCached(url, schema);
+    if (cached !== null) {
+      return cached;
+    }
+
     const payload = await options.http.getJson(url, {
       headers: { Accept: "application/json", "User-Agent": userAgent },
       beforeRequest: () => rateLimiter.acquire(),
@@ -222,6 +262,10 @@ export function createJolpicaClient(
     const parsed = schema.safeParse(payload);
     if (!parsed.success) {
       throw new JolpicaResponseError(url, parsed.error);
+    }
+
+    if (cache !== null) {
+      await cache.set(url, parsed.data, ttlMs).catch(() => undefined);
     }
     return parsed.data;
   }
@@ -237,7 +281,7 @@ export function createJolpicaClient(
     async getSeasons() {
       const pages = await collectPages(
         (query) => paginatedUrl(`${baseUrl}seasons/`, query),
-        (url) => request(url, rawSeasonsResponseSchema),
+        (url) => request(url, rawSeasonsResponseSchema, cacheTtl.seasonsTtlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -247,9 +291,10 @@ export function createJolpicaClient(
 
     async getSchedule(season) {
       assertSeason(season);
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const pages = await collectPages(
         (query) => paginatedUrl(`${baseUrl}${season}/races/`, query),
-        (url) => request(url, rawScheduleResponseSchema),
+        (url) => request(url, rawScheduleResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -260,9 +305,10 @@ export function createJolpicaClient(
     async getRaceResults(season, round) {
       assertSeason(season);
       assertRound(round);
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const pages = await collectPages(
         (query) => paginatedUrl(`${baseUrl}${season}/${round}/results/`, query),
-        (url) => request(url, rawResultsResponseSchema),
+        (url) => request(url, rawResultsResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -277,10 +323,11 @@ export function createJolpicaClient(
     async getQualifyingResults(season, round) {
       assertSeason(season);
       assertRound(round);
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const pages = await collectPages(
         (query) =>
           paginatedUrl(`${baseUrl}${season}/${round}/qualifying/`, query),
-        (url) => request(url, rawQualifyingResponseSchema),
+        (url) => request(url, rawQualifyingResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -295,9 +342,10 @@ export function createJolpicaClient(
     async getSprintResults(season, round) {
       assertSeason(season);
       assertRound(round);
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const pages = await collectPages(
         (query) => paginatedUrl(`${baseUrl}${season}/${round}/sprint/`, query),
-        (url) => request(url, rawSprintResponseSchema),
+        (url) => request(url, rawSprintResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -314,13 +362,14 @@ export function createJolpicaClient(
       if (round !== undefined) {
         assertRound(round);
       }
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const path =
         round === undefined
           ? `${baseUrl}${season}/driverstandings/`
           : `${baseUrl}${season}/${round}/driverstandings/`;
       const pages = await collectPages(
         (query) => paginatedUrl(path, query),
-        (url) => request(url, rawDriverStandingsResponseSchema),
+        (url) => request(url, rawDriverStandingsResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
@@ -337,13 +386,14 @@ export function createJolpicaClient(
       if (round !== undefined) {
         assertRound(round);
       }
+      const ttlMs = cacheTtl.ttlForSeason(season);
       const path =
         round === undefined
           ? `${baseUrl}${season}/constructorstandings/`
           : `${baseUrl}${season}/${round}/constructorstandings/`;
       const pages = await collectPages(
         (query) => paginatedUrl(path, query),
-        (url) => request(url, rawConstructorStandingsResponseSchema),
+        (url) => request(url, rawConstructorStandingsResponseSchema, ttlMs),
         (page) => page.MRData,
         pageSize,
         maxPages,
