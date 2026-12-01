@@ -15,7 +15,6 @@
 | Prossima azione concreta        | Verificare deployment su Vercel e annotare la scelta |
 | Blocchi / domande aperte        | nessuno                                             |
 | Ultimo commit                   | MP14: implement UI live page with SSE stream and fallback |
-| Ultimo commit                   | MP14: implement UI live page with SSE stream and fallback |
 
 ---
 

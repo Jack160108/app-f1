@@ -40,7 +40,6 @@ function useLiveSession() {
       setState((prev) => ({ ...prev, loading: true, error: null }));
 
       try {
-        const provider = getOpenF1Provider();
         const resp = await fetch("/api/live", {
           headers: {
             "User-Agent": "PITWALL/0.1.0",
@@ -74,9 +73,7 @@ function useLiveSession() {
             positionCount: 0,
           });
 
-          const es = new EventSource("/api/live/stream", {
-          withCredentials: "omit",
-        } as any);
+          const es = new EventSource("/api/live/stream");
 
           es.onmessage = (event) => {
             if (!active) return;
@@ -205,7 +202,7 @@ export default function LivePage() {
           </h1>
 
           <p className="text-zinc-600 mb-6">
-            Non ci sono sessioni live in questo momento. Dai un'occhiata al
+            Non ci sono sessioni live in questo momento. Dai un&lsquo;occhiata al
             calendario delle prossime gare o alla stagione più recente.
           </p>
 

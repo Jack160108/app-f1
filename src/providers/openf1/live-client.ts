@@ -1,6 +1,13 @@
 import { createHttpClient, type HttpClient } from "@/lib/http";
 import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
 
+export interface SessionInfo {
+  session_key: number;
+  isCancelled: boolean;
+  date_start: string;
+  date_end: string;
+}
+
 export const OPENAF1_BASE_URL = "https://api.openf1.org/v1/";
 
 export interface OpenF1LiveClient {
@@ -90,13 +97,13 @@ export function createOpenF1LiveClient(
 
   async function getCurrentSessionInternal(): Promise<{ sessionKey: number } | null> {
     try {
-      const sessions = await requestJson<{ session_key: number }[]>("sessions");
+      const sessions = await requestJson<SessionInfo[]>("sessions");
       if (!sessions || sessions.length === 0) {
         return null;
       }
       const now = new Date();
       const current = sessions.find(
-        (s: any) =>
+        (s) =>
           !s.isCancelled &&
           new Date(s.date_start) <= now &&
           new Date(s.date_end) >= now,
@@ -115,11 +122,7 @@ export function createOpenF1LiveClient(
     onMessage: (data: MessageEvent) => void,
   ): () => void {
     const url = `${OPENAF1_BASE_URL}/sessions/${sessionKey}/status?override_timestamp=true`;
-    const eventSource = new EventSource(url, {
-      headers: {
-        "User-Agent": userAgent,
-      },
-    } as any);
+    const eventSource = new EventSource(url);
 
     eventSource.onmessage = (event) => {
       const data = JSON.parse(event.data || "{}");

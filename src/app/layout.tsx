@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const themeScript = `(function(){try{var stored=localStorage.getItem("pitwall-theme");var dark=stored==="dark"||(stored===null&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",dark);}catch(error){}})();`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="it" className="h-full antialiased" suppressHydrationWarning>
       <head>

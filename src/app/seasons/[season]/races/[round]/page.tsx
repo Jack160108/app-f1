@@ -10,8 +10,10 @@ import { getHistoricalProvider } from "@/providers";
 
 export async function generateMetadata({
   params,
-}: PageProps<"/seasons/[season]/races/[round]">): Promise<Metadata> {
-  const { season: seasonParam, round: roundParam } = await params;
+}: {
+  params: { season: string; round: string };
+}): Promise<Metadata> {
+  const { season: seasonParam, round: roundParam } = params;
   const season = parseSeasonValue(seasonParam);
   const round = parseRoundValue(roundParam);
 
@@ -24,8 +26,10 @@ export async function generateMetadata({
 
 export default async function RacePage({
   params,
-}: PageProps<"/seasons/[season]/races/[round]">) {
-  const { season: seasonParam, round: roundParam } = await params;
+}: {
+  params: { season: string; round: string };
+}) {
+  const { season: seasonParam, round: roundParam } = params;
   const season = parseSeasonValue(seasonParam);
   const round = parseRoundValue(roundParam);
 
@@ -57,7 +61,7 @@ export default async function RacePage({
       >
         <Link
           href={`/seasons/${season}`}
-          className="inline-flex items-center gap-1 rounded-md font-medium text-zinc-600 transition hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:text-red-400"
+          className="inline-flex items-center gap-1 rounded-md font-medium text-zinc-600 transition:hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:text-red-400"
         >
           <ChevronLeftIcon />
           Stagione {season}
