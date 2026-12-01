@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP6**                                             |
-| Ultimo mini-progetto completato | MP5                                                 |
-| Prossima azione concreta        | Avviare MP6: layout responsive e pagina calendario con selettore stagione (default ultima disponibile), consumando `/api/seasons` e `/api/seasons/[season]/schedule` |
+| Mini-progetto corrente          | **MP7**                                             |
+| Ultimo mini-progetto completato | MP6                                                 |
+| Prossima azione concreta        | Avviare MP7: pagina dettaglio gara `/seasons/[season]/races/[round]` con tab Gara/Qualifica/Sprint e tabelle risultati responsive |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP5: route handlers API interne                     |
+| Ultimo commit                   | MP6: layout, calendario e selettore stagione        |
 
 ---
 
@@ -233,14 +233,14 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** tutti gli endpoint rispondono con JSON validato dal dominio; errori gestiti; test verdi.
 
-#### MP6: UI, layout e calendario `[ ]`
+#### MP6: UI, layout e calendario `[x]`
 
 **Obiettivo:** navigare le stagioni.
 
-- [ ] Layout base responsive (header, navigazione, tema chiaro/scuro)
-- [ ] Selettore stagione (default: ultima stagione disponibile)
-- [ ] Pagina calendario: elenco gare con data, circuito, paese, link al dettaglio
-- [ ] Stati di loading, errore e vuoto
+- [x] Layout base responsive (header, navigazione, tema chiaro/scuro)
+- [x] Selettore stagione (default: ultima stagione disponibile)
+- [x] Pagina calendario: elenco gare con data, circuito, paese, link al dettaglio
+- [x] Stati di loading, errore e vuoto
 
 **DoD:** si può scegliere una stagione e vedere il calendario; funziona su mobile (320px) e desktop.
 
@@ -366,6 +366,12 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP5 | Errori uniformi `{ error: { code, message } }`: 400 parametri invalidi, 404 stagione/gara non trovata, 502 errore upstream o output non conforme al dominio; `Cache-Control: no-store` sugli errori | Codici machine-readable traducibili dall'UI; non cachare risposte fallite |
 | 2026-12-01 | MP5 | `Cache-Control`: elenco stagioni 1 ora; stagioni concluse 1 giorno; stagione corrente/future 10 minuti, con `stale-while-revalidate`; output rivalidato con schemi Zod di dominio prima della risposta | Riduce le chiamate al provider e garantisce il contratto; le stagioni concluse sono immutabili |
 | 2026-12-01 | MP5 | Route handler sottili su factory iniettabili `create*Route(getProvider)` in `app/api/_lib/routes.ts`; in produzione usano `getHistoricalProvider()` | Test dei route handler con provider finto senza mock di modulo; i `params` Promise di Next 16 sono esercitati nei test |
+| 2026-12-01 | MP6 | Calendario su `/seasons/[season]`; `/` reindirizza alla stagione più recente; link gara verso `/seasons/[season]/races/[round]` (pagina in MP7) | URL gerarchici e prevedibili; il default "ultima stagione" è calcolato dai dati (max anno), non hardcoded |
+| 2026-12-01 | MP6 | Le pagine server usano direttamente `getHistoricalProvider()` con `await connection()`; nessuna chiamata HTTP alle proprie route API | Evita un round-trip interno e mantiene l'UI disaccoppiata dalle API esterne; `connection()` segna il rendering dinamico ed evita l'errore di prerender su `Date.now()` usato dalla cache |
+| 2026-12-01 | MP6 | Navigazione tra stagioni con `select` + `useRouter`/`startTransition`; TanStack Query rimandato | In MP6 non ci sono dati da sincronizzare lato client (tutto server-rendered); niente dipendenze non ancora usate |
+| 2026-12-01 | MP6 | Tema chiaro/scuro class-based con `@custom-variant dark`, script inline pre-hydration e preferenza in `localStorage` (`pitwall-theme`), default dalla preferenza di sistema | Evita il flash del tema sbagliato, non richiede dipendenze e il toggle funziona senza stato React condiviso |
+| 2026-12-01 | MP6 | Date italiane con `Intl.DateTimeFormat("it-IT")` e `timeZone: "UTC"`, formatter creato lazy | Le date Jolpica sono date pure senza fuso orario: UTC evita slittamenti; il lazy init evita lavoro superfluo in prerender |
+| 2026-12-01 | MP6 | Con Cache Components/PPR `notFound()` dopo la shell restituisce HTTP 200 con la pagina 404 renderizzata | La navigazione e la UI sono corrette; ottenere lo status 404 reale richiederebbe di rinunciare alla shell parziale. Rivalutare in MP9/MP10 |
 
 ---
 
@@ -382,6 +388,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP3 | `Cache` async con implementazione memoria e file (hash chiavi, scritture atomiche, scadenza lazy), policy TTL per stagione, client Jolpica con cache rivalidata da Zod e default in memoria; 25 test nuovi (83 totali), `pnpm build` verde | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; collegare la file cache in `.cache/jolpica` nella factory | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP4 | `HistoricalProvider` in `providers/types.ts`, mapper completi (gare, risultati, qualifica, sprint, classifiche), `JolpicaProvider` e factory singleton con file cache; gestiti ritiri, squalifiche, tempi/fastest lap assenti, fasi qualifica vuote e piloti non classificati; 21 test nuovi (104 totali), `pnpm build` verde | Avviare MP5: route handlers API interne con provider iniettabile nei test | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP5 | Quattro route handler API con validazione parametri, errori JSON 400/404/502, header di cache e output rivalidato dal dominio; helper e factory iniettabili in `app/api/_lib/`; 18 test nuovi (122 totali), build verde e smoke test reale su tutti gli endpoint | Avviare MP6: layout e calendario con selettore stagione | nessuno |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP6 | Layout responsive con header/footer e tema chiaro/scuro persistente; route `/seasons/[season]` con selettore stagione (default ultima), calendario con date/circuiti/paesi e link gara; stati loading, errore, vuoto e 404; 14 test nuovi (136 totali), build verde e verifica con Chrome headless a 320px e 1280px senza overflow orizzontale | Avviare MP7: pagina dettaglio gara con tab Gara/Qualifica/Sprint e tabelle risultati | Con PPR `notFound()` risponde 200 ma mostra la pagina 404 (annotato nel Decision log) |
 
 ---
 
