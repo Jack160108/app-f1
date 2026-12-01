@@ -38,6 +38,7 @@ export function SeasonSelector({
       <div className="relative">
         <select
           id="season-select"
+          aria-label="Seleziona stagione"
           value={currentSeason}
           onChange={handleChange}
           disabled={isPending}
