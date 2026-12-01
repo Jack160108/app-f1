@@ -14,7 +14,7 @@
 | Ultimo mini-progetto completato | MP14                                                |
 | Prossima azione concreta        | Distribuzione (deploy): scegliere hosting e annotare la scelta nel README |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP10: workflow CI, soglie copertura e setup Playwright E2E |
+| Ultimo commit                   | MP14: implement UI live page with SSE stream and fallback |
 
 ---
 
