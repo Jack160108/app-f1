@@ -10,9 +10,9 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP11**                                            |
-| Ultimo mini-progetto completato | MP10                                                |
-| Prossima azione concreta        | Implementare OpenF1 storico: client con rate limiter e fixture, mapper sessioni/meetings/drivers/laps/stints/pit/weather, arricchire pagina gara 2023+ |
+| Mini-progetto corrente          | **MP12**                                            |
+| Ultimo mini-progetto completato | MP11                                                |
+| Prossima azione concreta        | Leggere la doc ufficiale OpenF1 su dati real-time e autenticazione, riassumere nel Decision log: costo, auth, limiti, finestra temporale in cui il live è attivo; progettare trasporto SSE/WebSocket, definire LiveSnapshot dominio |
 | Blocchi / domande aperte        | nessuno                                             |
 | Ultimo commit                   | MP10: workflow CI, soglie copertura e setup Playwright E2E |
 
@@ -398,6 +398,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP8 | Pagina classifica con tab Piloti/Costruttori e gestione stagioni senza classifica costruttori (prima del 1958); dati validati da Jolpica-F1 API; tabella scrollabile su mobile; 28 test nuovi (189 totali), build verde e smoke reale su 1950/1, 1994/1, 2023/1 | Classifica corretta per 3 stagioni campione di verifica (1950, 1994, 2023); gestione grazia per assenza costruttori ante-1958 |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP9 | Miglioramenti accessibilità (contrasto, keyboard, aria-label su season selector, tabelle, state empty) e i18n italiano; 4 file modificati, test e build verdi; Lighthouse accessibilità preliminare ok | Primo set di correzioni accessibility; ulteriori miglioramenti in itinere |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP10 | Workflow CI (lint, typecheck, test, build) verde; soglia copertura 80% su `domain/` e `providers/` tramite Vitest; test E2E Playwright setup completato (flusso stagione-gara-classifiche con provider finto); build Next.js successivo; 161 test unitari, lint e typecheck passano; `pnpm dev`, `pnpm build` funzionanti | CI verde; E2E da configurare in seguito |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP11 | OpenF1 storico client con rate limiter (burst 3/sustained 30/min), fixture `tests/fixtures/openf1/`, mapper per sessions/meetings/drivers/laps/stints/pit/weather, tipi di dominio con `unknown` invece di `any`, `pnpm build` e `pnpm test` verdi, 161 test totali | Completato MP11; passare a MP12: architettura live design doc |
 
 ---
 

@@ -53,13 +53,7 @@ const rawWeatherSchema = z.object({
   time_stamp: z.string().optional(),
 });
 
-export type RawSession = z.infer<typeof rawSessionSchema>;
-export type RawDriver = z.infer<typeof rawDriverSchema>;
-export type RawLap = z.infer<typeof rawLapSchema>;
-export type RawPitStop = z.infer<typeof rawPitStopSchema>;
-export type RawWeather = z.infer<typeof rawWeatherSchema>;
-
-// Mapped types for OpenF1 data (used for enriching race page 2023+)
+// Exported types for OpenF1 mapped data (used for enriching race page 2023+)
 export interface MappedLap {
   driverId: string;
   driver: {
