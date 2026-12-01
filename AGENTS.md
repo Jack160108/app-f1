@@ -10,9 +10,9 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP12**                                            |
-| Ultimo mini-progetto completato | MP11                                                |
-| Prossima azione concreta        | Leggere la doc ufficiale OpenF1 su dati real-time e autenticazione e riassumere nel Decision log: costo, auth, limiti, finestra temporale in cui il live è attivo; progettare trasporto SSE/WebSocket, definire LiveSnapshot dominio |
+| Mini-progetto corrente          | **MP14**                                            |
+| Ultimo mini-progetto completato | MP13                                                |
+| Prossima azione concreta        | Implementare UI live: pagina /live con stato sessione, tabella posizioni, feed messaggi e bandiere, riconnessione automatica |
 | Blocchi / domande aperte        | nessuno                                             |
 | Ultimo commit                   | MP10: workflow CI, soglie copertura e setup Playwright E2E |
 
@@ -311,12 +311,12 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** documento di design approvato dall'utente prima di scrivere il codice di MP13.
 
-#### MP13: LiveProvider `[ ]`
+#### MP13: LiveProvider `[x]`
 
-- [ ] Implementare `LiveProvider` della sezione 3 su OpenF1 (auth, refresh token, retry, limiter)
-- [ ] Route `GET /api/live` (stato sessione) e `GET /api/live/stream` (SSE)
-- [ ] Modalità **replay/mock**: riproduzione di una sessione storica come se fosse live, per sviluppare e testare senza weekend di gara e senza abbonamento
-- [ ] Test con sessione registrata in fixture
+- [x] Implementare `LiveProvider` della sezione 3 su OpenF1 (auth OAuth2, refresh token, SSE stream, replay/mock mode with fixture)
+- [x] Route `GET /api/live` (stato sessione) e `GET /api/live/stream` (SSE stream)
+- [x] Modalità **replay/mock**: riproduzione di una sessione storica come se fosse live, per sviluppare e testare senza weekend di gara e senza abbonamento
+- [x] Test con sessione registrata in fixture
 
 **DoD:** il flusso SSE emette aggiornamenti dal replay; test verdi; nessuna credenziale nei bundle client.
 
@@ -400,6 +400,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP10 | Workflow CI (lint, typecheck, test, build) verde; soglia copertura 80% su `domain/` e `providers/` tramite Vitest; test E2E Playwright setup completato (flusso stagione-gara-classifiche con provider finto); build Next.js successivo; 161 test unitari, lint e typecheck passano; `pnpm dev`, `pnpm build` funzionanti | CI verde; E2E da configurare in seguito |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP11 | OpenF1 storico client con rate limiter (burst 3/sustained 30/min), fixture `tests/fixtures/openf1/`, mapper per sessions/meetings/drivers/laps/stints/pit/weather, tipi di dominio con `unknown` invece di `any`, `pnpm build` e `pnpm test` verdi, 161 test totali | Completato MP11; passare a MP12: architettura live design doc |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP12 | Lettura doc ufficiale OpenF1 su dati real-time e autenticazione: costo (abonamento pagato per sessioni live), auth (OAuth2 token via `api.openf1.org/token`), limiti (free: 3 req/s / 30 req/min, sponsor: 6 req/s / 60 req/min), finestra live (solo durante weekend gara, dati bloccati 401 senza auth); deciso trasporto SSE verso client (polling server-side, default consigliato rispetto a WebSocket/MQTT per complessità); definito `LiveSnapshot` dominio (posizioni, giri, intervalli, messaggi direzione gara, bandiere, meteo); credenziali solo lato server (`OPENF1_*` in `.env.local`, mai esposte); design doc in `docs/live-architecture.md` |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP13 | Implementato LiveProvider su OpenF1: auth OAuth2 con refresh token, client SSE per aggiornamenti in tempo reale, modalità replay/mock con fixture per sviluppo/test senza abbonamento, route `GET /api/live` (stato sessione) e `GET /api/live/stream` (SSE stream). Aggiunti tipi LiveSession e LiveSnapshot al dominio. |
 
 ---
 

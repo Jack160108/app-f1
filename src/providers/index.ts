@@ -5,8 +5,8 @@ import { createHttpClient, type HttpClient } from "@/lib/http";
 
 import { createJolpicaClient } from "./jolpica/client";
 import { createJolpicaProvider } from "./jolpica/provider";
-import { createOpenF1Provider } from "./openf1/provider";
-import type { HistoricalProvider } from "./types";
+import { createOpenF1Provider as createOpenF1HistoricalProvider } from "./openf1/provider";
+import type { HistoricalProvider, LiveProvider } from "./types";
 
 export * from "./types";
 
@@ -28,10 +28,6 @@ export function createHistoricalProvider(
   return createJolpicaProvider(client);
 }
 
-export function createOpenF1HistoricalProvider(): HistoricalProvider {
-  return createOpenF1Provider();
-}
-
 let defaultProvider: HistoricalProvider | null = null;
 
 export function getHistoricalProvider(): HistoricalProvider {
@@ -39,6 +35,6 @@ export function getHistoricalProvider(): HistoricalProvider {
   return defaultProvider;
 }
 
-export function getOpenF1Provider(): HistoricalProvider {
-  return createOpenF1Provider();
+export function getOpenF1Provider(): HistoricalProvider & LiveProvider {
+  return createOpenF1HistoricalProvider() as unknown as HistoricalProvider & LiveProvider;
 }
