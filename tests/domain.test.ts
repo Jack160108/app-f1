@@ -262,6 +262,29 @@ describe("Standings", () => {
     ).toBe(true);
   });
 
+  it("accepts an unranked driver standing with a null position", () => {
+    expect(
+      driverStandingSchema.safeParse({
+        position: null,
+        points: 0,
+        wins: 0,
+        driver,
+        constructors: [constructor],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts an unranked constructor standing with a null position", () => {
+    expect(
+      constructorStandingSchema.safeParse({
+        position: null,
+        points: 0,
+        wins: 0,
+        constructor,
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejects negative wins", () => {
     expect(
       constructorStandingSchema.safeParse({

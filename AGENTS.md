@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP4**                                             |
-| Ultimo mini-progetto completato | MP3                                                 |
-| Prossima azione concreta        | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; nella factory `getHistoricalProvider()` creare `createFileCache({ directory: join(process.cwd(), ".cache/jolpica") })` da passare al client |
+| Mini-progetto corrente          | **MP5**                                             |
+| Ultimo mini-progetto completato | MP4                                                 |
+| Prossima azione concreta        | Avviare MP5: route handlers `/api/seasons`, `/api/seasons/[season]/schedule`, `/api/seasons/[season]/races/[round]`, `/api/seasons/[season]/standings`; usare `getHistoricalProvider()` e un provider finto nei test |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP3: cache con TTL e integrazione client Jolpica    |
+| Ultimo commit                   | MP4: mapper Jolpica, provider e factory             |
 
 ---
 
@@ -209,14 +209,14 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** due chiamate identiche consecutive generano una sola richiesta HTTP (dimostrato da test).
 
-#### MP4: JolpicaProvider (mapper + interfaccia) `[ ]`
+#### MP4: JolpicaProvider (mapper + interfaccia) `[x]`
 
 **Obiettivo:** implementare `HistoricalProvider` della sezione 3.
 
-- [ ] Mapper da shape Jolpica a modello di dominio (MP1)
-- [ ] `JolpicaProvider` che implementa tutta l'interfaccia
-- [ ] Factory `getHistoricalProvider()` in `src/providers/index.ts` (così in futuro si può cambiare fonte)
-- [ ] Test dei mapper con le fixture, inclusi casi limite (ritiri, squalifiche, nessun tempo)
+- [x] Mapper da shape Jolpica a modello di dominio (MP1)
+- [x] `JolpicaProvider` che implementa tutta l'interfaccia
+- [x] Factory `getHistoricalProvider()` in `src/providers/index.ts` (così in futuro si può cambiare fonte)
+- [x] Test dei mapper con le fixture, inclusi casi limite (ritiri, squalifiche, nessun tempo)
 
 **DoD:** tutti i metodi dell'interfaccia coperti da test; nessun tipo "Jolpica" esce dal provider.
 
@@ -359,6 +359,9 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP3 | Cache asincrona (`get/set/delete/clear`) con due implementazioni: memoria limitata (default 1000 voci) e file cache con un JSON per chiave in una directory dedicata, scritture atomiche e clock iniettabile | Persistenza tra riavvii senza dipendenze nuove; clock iniettabile per test deterministici; le chiavi sono hash SHA-256 per evitare path traversal |
 | 2026-12-01 | MP3 | TTL: stagioni concluse 30 giorni, stagione corrente e future 10 minuti, endpoint stagioni 24 ore; tutto configurabile | Le stagioni concluse sono immutabili, quella in corso cambia spesso; le stagioni future possono ancora cambiare calendario |
 | 2026-12-01 | MP3 | Client Jolpica: cache in memoria attiva di default, `cache: null` la disattiva, la file cache è opt-in; ogni voce letta viene rivalidata con Zod e scartata se non valida; errori di cache non fanno fallire la richiesta | Evita I/O su disco in test e smoke; la file cache verrà collegata nella factory del provider (MP4); validazione sempre al confine |
+| 2026-12-01 | MP4 | `position` nullable per classifiche piloti e costruttori nel dominio | Jolpica omette `position` e usa `positionText: "-"` per i non classificati (59 su 81 piloti nella fixture 1950); nullable conserva tutte le righe |
+| 2026-12-01 | MP4 | Mapper puri in `providers/jolpica/mapper.ts`; `JolpicaProvider` + factory `createHistoricalProvider`/`getHistoricalProvider` singleton con file cache in `.cache/jolpica` | Nessun tipo Jolpica esce dal provider; un solo client con rate limiter e cache condivisa per processo |
+| 2026-12-01 | MP4 | Normalizzazioni sui dati grezzi: stringhe vuote (`Q1/Q2/Q3`, tempi, nazionalità) a null, codici pilota non di 3 lettere a null, `status` mancante a `"Unknown"`, posizione qualifica mancante da indice riga + 1 | L'output deve rispettare il dominio anche su risposte reali incomplete; i fallback sono espliciti e testati |
 
 ---
 
@@ -373,6 +376,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP1 | Modello di dominio in `src/domain/` con schemi Zod, tipi inferiti ed export da `index.ts`; 29 test su casi validi e invalidi | Iniziare MP2: `src/lib/http.ts` e `src/lib/rate-limiter.ts`, poi client Jolpica | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP2 | HTTP client con timeout/retry, token bucket rate limiter, client Jolpica con paginazione e schemi raw Zod, 19 fixture reali, 29 test nuovi (58 totali), smoke script 2023 verificato | Avviare MP3: `Cache` con TTL e integrazione nel client Jolpica | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP3 | `Cache` async con implementazione memoria e file (hash chiavi, scritture atomiche, scadenza lazy), policy TTL per stagione, client Jolpica con cache rivalidata da Zod e default in memoria; 25 test nuovi (83 totali), `pnpm build` verde | Avviare MP4: mapper Jolpica→dominio e `JolpicaProvider`; collegare la file cache in `.cache/jolpica` nella factory | nessuno |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP4 | `HistoricalProvider` in `providers/types.ts`, mapper completi (gare, risultati, qualifica, sprint, classifiche), `JolpicaProvider` e factory singleton con file cache; gestiti ritiri, squalifiche, tempi/fastest lap assenti, fasi qualifica vuote e piloti non classificati; 21 test nuovi (104 totali), `pnpm build` verde | Avviare MP5: route handlers API interne con provider iniettabile nei test | nessuno |
 
 ---
 

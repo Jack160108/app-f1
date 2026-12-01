@@ -228,6 +228,16 @@ export const rawConstructorStandingsResponseSchema = z.object({
 
 export type RawSeason = z.infer<typeof rawSeasonSchema>;
 
+export type RawCircuit = z.infer<typeof rawCircuitSchema>;
+
+export type RawDriver = z.infer<typeof rawDriverSchema>;
+
+export type RawConstructor = z.infer<typeof rawConstructorSchema>;
+
+export type RawTiming = z.infer<typeof rawTimingSchema>;
+
+export type RawFastestLap = z.infer<typeof rawFastestLapSchema>;
+
 export type RawRace = z.infer<typeof rawRaceSchema>;
 
 export type RawRaceWithResults = z.infer<typeof rawRaceWithResultsSchema>;
