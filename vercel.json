@@ -1,0 +1,11 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "pnpm build",
+  "outputDirectory": ".next",
+  "installCommand": "pnpm install",
+  "functions": {
+    "src/app/api/live/stream/route.ts": {
+      "maxDuration": 300
+    }
+  }
+}
