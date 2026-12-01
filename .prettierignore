@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+build
+coverage
+pnpm-lock.yaml
+next-env.d.ts
+AGENTS.md
+specifiche_progetto_web_app_f1_claude_md.md

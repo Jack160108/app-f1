@@ -1,0 +1,383 @@
+# PITWALL: app risultati Formula 1
+
+> **LEGGI QUESTO FILE PER INTERO PRIMA DI FARE QUALSIASI COSA.**
+> Questo file è l'unica fonte di verità del progetto. Chi lavora qui cambia modello spesso:
+> nessun modello ricorda le sessioni precedenti, quindi tutto lo stato vive in questo file e in git.
+
+---
+
+## 0. STATO CORRENTE (aggiornare a fine di OGNI sessione)
+
+| Campo                           | Valore                                              |
+| ------------------------------- | --------------------------------------------------- |
+| Mini-progetto corrente          | **MP1**                                             |
+| Ultimo mini-progetto completato | MP0                                                 |
+| Prossima azione concreta        | Avviare MP1 (modello di dominio in `src/domain/`)   |
+| Blocchi / domande aperte        | nessuno                                             |
+| Ultimo commit                   | MP0: setup Next.js e tooling                        |
+
+---
+
+## 1. PROTOCOLLO DI LAVORO (obbligatorio)
+
+### Inizio sessione
+
+1. Leggi tutto questo file, in particolare le sezioni 0, 5 (decisioni) e 6 (log).
+2. Esegui `git status` e `git log --oneline -15` e verifica che combacino con lo stato dichiarato. Se non combaciano, **fermati, segnala la discrepanza e correggi prima il file**.
+3. Esegui install, lint, typecheck e test (se esistono) per verificare che il progetto parta da uno stato verde.
+4. Lavora **solo sul mini-progetto corrente** (sezione 0).
+
+### Durante la sessione
+
+- Un mini-progetto (MP) alla volta. Non anticipare MP successivi, nemmeno "già che ci sono".
+- Spunta i task `[x]` man mano che li completi, non alla fine.
+- Ogni decisione tecnica non ovvia va scritta nella sezione 5 (Decision log) con una riga di motivazione.
+- Prima di usare un'API esterna, **leggi la documentazione ufficiale aggiornata** (endpoint, limiti e auth possono cambiare) e non fidarti della sola memoria. Se hai accesso al web, fai fetch della doc; altrimenti dichiara l'assunzione nel Decision log.
+- Non inventare campi di risposta delle API: salva una risposta reale in `tests/fixtures/` e basa i tipi su quella.
+- Non committare mai segreti. Le credenziali vanno in `.env.local` (già in `.gitignore`) e documentate in `.env.example`.
+
+### Fine di un MP
+
+Un MP è "fatto" solo se **tutta la sua Definition of Done (DoD) è vera**. Allora:
+
+1. Esegui `pnpm lint && pnpm typecheck && pnpm test` e devono passare.
+2. Fai commit con messaggio `MPx: <descrizione breve>` e tag git `mpx-done`.
+3. Aggiorna: sezione 0 (stato corrente), stato dell'MP in sezione 4 (`[x]`), sezione 6 (log).
+
+### Fine sessione (anche se l'MP NON è finito)
+
+Aggiorna **sempre** la sezione 0 e aggiungi una riga al log (sezione 6) con: cosa hai fatto, cosa resta, eventuali problemi. Scrivi la "prossima azione concreta" in modo che il modello successivo possa partire senza fare domande. Fai commit anche del lavoro parziale (`WIP MPx: ...`).
+
+### Regole di stile
+
+- TypeScript `strict`. Niente `any` (usa `unknown` + validazione Zod ai confini).
+- Codice, commenti, nomi di variabili e commit messaggi in **inglese**. Testi dell'interfaccia in **italiano** (struttura pronta per altre lingue).
+- File piccoli e funzioni pure dove possibile. I componenti UI non chiamano mai direttamente le API esterne: passano dai provider (sezione 3).
+- Nessuna dipendenza nuova senza motivarla nel Decision log.
+
+---
+
+## 2. OBIETTIVO E SCOPE
+
+App web che mostra i risultati della Formula 1.
+
+**Fase 1 (dati storici):** calendario, risultati gara/qualifica/sprint e classifiche piloti e costruttori per ogni stagione disponibile, ottenuti da API pubbliche.
+**Fase 2 (dati live):** durante i weekend di gara, posizioni, giri e messaggi di direzione gara in tempo quasi reale.
+
+**Fuori scope (per ora):** account utente, pagamenti, notifiche push, telemetria avanzata, app mobile nativa.
+
+---
+
+## 3. STACK E ARCHITETTURA
+
+### Stack
+
+- **Next.js** (App Router) + **TypeScript strict**
+- **Tailwind CSS** per lo stile
+- **Zod** per validare le risposte API
+- **TanStack Query** per il data fetching lato client
+- **Vitest** + Testing Library per i test
+- **pnpm** come package manager
+- Versioni: ultime stabili al momento di MP0, poi bloccate dal lockfile.
+
+### Fonti dati
+
+| Fonte                                 | Uso                                                                                             | Copertura       | Note (verificare sempre sulla doc ufficiale)                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Jolpica-F1** (successore di Ergast) | Fase 1: calendari, risultati, qualifiche, sprint, classifiche, piloti, circuiti, pit stop, giri | Dal 1950 a oggi | Base URL `https://api.jolpi.ca/ergast/f1/`. Gli endpoint finiscono con `/` oppure `.json`. `limit` default 30, max 100, `offset` per paginare. Rate limit pubblico indicativo: burst 4 richieste/s, circa 500 richieste/ora. **Verificare in `docs/rate_limits.md` del repo `jolpica/jolpica-f1`.**    |
+| **OpenF1**                            | Fase 1 (arricchimento) e Fase 2 (live)                                                          | Dal 2023        | Base URL `https://api.openf1.org/v1/`. Dati storici gratuiti e senza auth, limite indicativo 3 richieste/s e 30/minuto. I dati **in tempo reale richiedono un abbonamento a pagamento** con autenticazione. Quasi tutto parte da un `session_key` (da `/sessions`). **Verificare su openf1.org/docs.** |
+
+Esempi di endpoint Jolpica (formato Ergast):
+
+- Calendario: `/ergast/f1/{season}/`
+- Risultati gara: `/ergast/f1/{season}/{round}/results/`
+- Qualifica: `/ergast/f1/{season}/{round}/qualifying/`
+- Sprint: `/ergast/f1/{season}/{round}/sprint/`
+- Classifica piloti: `/ergast/f1/{season}/driverstandings/`
+- Classifica costruttori: `/ergast/f1/{season}/constructorstandings/`
+- Ultima gara: `/ergast/f1/current/last/results/`
+
+### Principio chiave: provider astratti
+
+L'UI non conosce le API esterne. Conosce solo un **modello di dominio** nostro e delle interfacce:
+
+```ts
+// src/providers/types.ts (da rifinire in MP1/MP4)
+interface HistoricalProvider {
+  getSeasons(): Promise<Season[]>;
+  getSchedule(season: number): Promise<Race[]>;
+  getRaceResults(season: number, round: number): Promise<RaceResult[]>;
+  getQualifyingResults(
+    season: number,
+    round: number,
+  ): Promise<QualifyingResult[]>;
+  getSprintResults(season: number, round: number): Promise<SprintResult[]>;
+  getDriverStandings(season: number, round?: number): Promise<DriverStanding[]>;
+  getConstructorStandings(
+    season: number,
+    round?: number,
+  ): Promise<ConstructorStanding[]>;
+}
+
+interface LiveProvider {
+  getCurrentSession(): Promise<LiveSession | null>;
+  subscribe(sessionId: string, onUpdate: (s: LiveSnapshot) => void): () => void; // returns unsubscribe
+}
+```
+
+Passare da storico a live significa **aggiungere un provider**, non riscrivere l'app.
+
+### Struttura cartelle prevista
+
+```
+src/
+  app/                 # pagine e route handlers (/api/*)
+  domain/              # tipi di dominio + schemi Zod (nessuna dipendenza da API)
+  providers/
+    types.ts
+    jolpica/           # client, mapper, provider
+    openf1/            # client, mapper, provider (storico + live)
+  lib/                 # http client, rate limiter, cache, utils
+  components/          # UI riusabile
+tests/
+  fixtures/            # risposte API reali salvate
+docs/                  # note extra se servono
+AGENTS.md              # questo file
+```
+
+### Regole sui dati
+
+- Rispetta sempre i rate limit con un limiter lato server. Le chiamate alle API esterne partono **solo dal server** (route handlers / server components), mai direttamente dal browser.
+- Le stagioni concluse sono immutabili: cache lunga. La stagione in corso: cache breve.
+- I test non chiamano mai le API vere: usano le fixture.
+
+---
+
+## 4. MINI-PROGETTI
+
+Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato.
+Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
+
+### FASE 1: DATI STORICI
+
+#### MP0: Setup progetto `[x]`
+
+**Obiettivo:** repo funzionante con tooling, vuoto ma verde.
+
+- [x] Inizializzare Next.js + TypeScript strict + Tailwind con pnpm
+- [x] Configurare ESLint, Prettier, Vitest
+- [x] Script `lint`, `typecheck`, `test`, `dev`, `build` in `package.json`
+- [x] Creare `.env.example`, `.gitignore` corretto, struttura cartelle della sezione 3
+- [x] `git init`, primo commit
+- [x] Un test banale che passa
+
+**DoD:** `pnpm dev` mostra una home placeholder; `pnpm lint && pnpm typecheck && pnpm test && pnpm build` passano.
+
+#### MP1: Modello di dominio `[ ]`
+
+**Obiettivo:** tipi e schemi indipendenti da qualsiasi API.
+
+- [ ] In `src/domain/` definire: `Season`, `Race`, `Circuit`, `Driver`, `Constructor`, `RaceResult`, `QualifyingResult`, `SprintResult`, `DriverStanding`, `ConstructorStanding`
+- [ ] Schemi Zod + tipi inferiti
+- [ ] Gestire casi reali: pilota ritirato (stato/motivo), tempo mancante, giro più veloce, punti con decimali, gare senza sprint, stagioni vecchie senza qualifica
+- [ ] Test di validazione con oggetti di esempio
+
+**DoD:** tipi esportati da `src/domain/index.ts`; test che coprono casi validi e invalidi; zero `any`.
+
+#### MP2: Client HTTP Jolpica `[ ]`
+
+**Obiettivo:** chiamare Jolpica in modo sicuro e rispettoso.
+
+- [ ] `src/lib/http.ts`: fetch con timeout, retry con backoff su 429/5xx, errori tipizzati
+- [ ] `src/lib/rate-limiter.ts`: limiter configurabile (burst + sostenuto)
+- [ ] `src/providers/jolpica/client.ts`: funzioni per gli endpoint della sezione 3, con paginazione automatica (`limit`/`offset`/`MRData.total`)
+- [ ] Salvare in `tests/fixtures/jolpica/` una risposta reale per ogni endpoint usato (anche una stagione moderna e una vecchia)
+- [ ] Risposte validate con Zod "raw" (schemi dello shape grezzo Jolpica)
+- [ ] Test con fetch mockato che usano le fixture, inclusi retry e limiter
+
+**DoD:** test verdi senza rete; un piccolo script `pnpm tsx scripts/smoke-jolpica.ts` (opzionale, manuale) stampa il calendario del 2023.
+
+#### MP3: Cache `[ ]`
+
+**Obiettivo:** non sprecare il rate limit.
+
+- [ ] Interfaccia `Cache` (`get/set` con TTL) in `src/lib/cache.ts`
+- [ ] Implementazione iniziale (memoria + persistenza su file in `.cache/`, o alternativa motivata nel Decision log)
+- [ ] Policy: stagioni concluse TTL molto lungo, stagione corrente TTL breve (es. 5-15 min), configurabile
+- [ ] Integrare la cache nel client Jolpica
+- [ ] Test su hit, miss, scadenza TTL
+
+**DoD:** due chiamate identiche consecutive generano una sola richiesta HTTP (dimostrato da test).
+
+#### MP4: JolpicaProvider (mapper + interfaccia) `[ ]`
+
+**Obiettivo:** implementare `HistoricalProvider` della sezione 3.
+
+- [ ] Mapper da shape Jolpica a modello di dominio (MP1)
+- [ ] `JolpicaProvider` che implementa tutta l'interfaccia
+- [ ] Factory `getHistoricalProvider()` in `src/providers/index.ts` (così in futuro si può cambiare fonte)
+- [ ] Test dei mapper con le fixture, inclusi casi limite (ritiri, squalifiche, nessun tempo)
+
+**DoD:** tutti i metodi dell'interfaccia coperti da test; nessun tipo "Jolpica" esce dal provider.
+
+#### MP5: API interne (route handlers) `[ ]`
+
+**Obiettivo:** il frontend parla solo con noi.
+
+- [ ] `GET /api/seasons`
+- [ ] `GET /api/seasons/[season]/schedule`
+- [ ] `GET /api/seasons/[season]/races/[round]` (gara + qualifica + sprint se presente)
+- [ ] `GET /api/seasons/[season]/standings` (piloti e costruttori)
+- [ ] Validazione dei parametri, errori JSON coerenti (400/404/502), header di cache
+- [ ] Test dei route handler con provider finto
+
+**DoD:** tutti gli endpoint rispondono con JSON validato dal dominio; errori gestiti; test verdi.
+
+#### MP6: UI, layout e calendario `[ ]`
+
+**Obiettivo:** navigare le stagioni.
+
+- [ ] Layout base responsive (header, navigazione, tema chiaro/scuro)
+- [ ] Selettore stagione (default: ultima stagione disponibile)
+- [ ] Pagina calendario: elenco gare con data, circuito, paese, link al dettaglio
+- [ ] Stati di loading, errore e vuoto
+
+**DoD:** si può scegliere una stagione e vedere il calendario; funziona su mobile (320px) e desktop.
+
+#### MP7: UI, risultati di una gara `[ ]`
+
+**Obiettivo:** pagina dettaglio gara.
+
+- [ ] Tab: Gara, Qualifica, Sprint (solo se esiste)
+- [ ] Tabella risultati: posizione, pilota, team, giri, tempo/distacco, punti, stato
+- [ ] Giro più veloce evidenziato, ritiri gestiti
+- [ ] Tabella scrollabile su mobile
+
+**DoD:** si apre una gara qualsiasi dal 1950 a oggi senza errori (testare almeno 1950, 1994, 2021, ultima stagione).
+
+#### MP8: UI, classifiche `[ ]`
+
+**Obiettivo:** classifiche piloti e costruttori.
+
+- [ ] Pagina classifiche con tab Piloti / Costruttori
+- [ ] Gestione stagioni senza classifica costruttori (prima del 1958)
+- [ ] (Opzionale) classifica dopo un round specifico
+
+**DoD:** classifiche corrette per almeno 3 stagioni campione di verifica, annotate nel log.
+
+#### MP9: Rifinitura Fase 1 `[ ]`
+
+**Obiettivo:** app presentabile.
+
+- [ ] Pagine dettaglio pilota e costruttore (risultati per stagione), se fattibile
+- [ ] i18n predisposto (italiano di default)
+- [ ] Accessibilità di base (contrasti, tastiera, aria-label)
+- [ ] Pagina 404 e error boundary
+- [ ] README per l'utente (setup, comandi, fonti dati e attribuzioni)
+- [ ] Verifica attribuzione e termini d'uso delle API usate
+
+**DoD:** Lighthouse accessibilità maggiore o uguale a 90 sulle pagine principali; README completo.
+
+#### MP10: Qualità e CI `[ ]`
+
+- [ ] Workflow CI (lint, typecheck, test, build)
+- [ ] Soglia di copertura sensata su `domain/` e `providers/`
+- [ ] Test end-to-end minimo (Playwright) sul flusso: stagione, gara, classifiche, con provider finto
+
+**DoD:** CI verde; E2E passa in locale.
+
+### FASE 2: ARRICCHIMENTO E LIVE
+
+#### MP11: OpenF1 storico `[ ]`
+
+**Obiettivo:** secondo provider, dati 2023+.
+
+- [ ] Client OpenF1 con rate limiter (limiti più stretti di Jolpica) e fixture
+- [ ] Mapper da `/sessions`, `/meetings`, `/drivers`, `/laps`, `/stints`, `/pit`, `/weather`
+- [ ] Arricchire la pagina gara (solo 2023+): strategia gomme, pit stop, meteo
+- [ ] Degradare con grazia sulle stagioni senza dati OpenF1
+
+**DoD:** pagina gara 2023+ mostra i dati extra; stagioni precedenti invariate e senza errori.
+
+#### MP12: Architettura live `[ ]`
+
+**Obiettivo:** progettare prima di costruire.
+
+- [ ] **Leggere la doc ufficiale OpenF1 su dati real-time e autenticazione** e riassumere nel Decision log: costo, auth, limiti, finestra temporale in cui il live è attivo
+- [ ] Decidere trasporto: polling dal server con SSE verso il client (default consigliato) oppure WebSocket/MQTT
+- [ ] Definire `LiveSnapshot` nel dominio (posizioni, giri, intervalli, messaggi di direzione gara, bandiere, meteo)
+- [ ] Credenziali solo lato server (`OPENF1_*` in `.env.local`, mai esposte al client)
+- [ ] Scrivere il design in `docs/live-architecture.md`
+
+**DoD:** documento di design approvato dall'utente prima di scrivere il codice di MP13.
+
+#### MP13: LiveProvider `[ ]`
+
+- [ ] Implementare `LiveProvider` della sezione 3 su OpenF1 (auth, refresh token, retry, limiter)
+- [ ] Route `GET /api/live` (stato sessione) e `GET /api/live/stream` (SSE)
+- [ ] Modalità **replay/mock**: riproduzione di una sessione storica come se fosse live, per sviluppare e testare senza weekend di gara e senza abbonamento
+- [ ] Test con sessione registrata in fixture
+
+**DoD:** il flusso SSE emette aggiornamenti dal replay; test verdi; nessuna credenziale nei bundle client.
+
+#### MP14: UI live `[ ]`
+
+- [ ] Pagina `/live` con stato sessione (in corso / non attiva / prossima)
+- [ ] Tabella posizioni live con intervalli e ultimo giro
+- [ ] Feed messaggi direzione gara e bandiere
+- [ ] Riconnessione automatica, indicatore "ultimo aggiornamento", stato offline
+- [ ] Fallback: se nessuna sessione è live, mostra l'ultima gara e il prossimo evento
+
+**DoD:** con il replay attivo la pagina si aggiorna in tempo reale senza ricaricare; gestita la perdita di connessione.
+
+#### MP15: Deploy `[ ]`
+
+- [ ] Scegliere hosting (verificare compatibilità con cache su file e con connessioni SSE di lunga durata) e annotare la scelta
+- [ ] Variabili d'ambiente di produzione, monitoraggio errori base
+- [ ] Documentare il deploy nel README
+
+**DoD:** app online raggiungibile, storico funzionante; live attivabile via variabile d'ambiente.
+
+---
+
+## 5. DECISION LOG
+
+Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
+
+| Data     | MP  | Decisione                                     | Motivo                                                                                                                  |
+| -------- | --- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| (inizio) | -   | Fonte storica: Jolpica-F1; fonte live: OpenF1 | Ergast è stato dismesso e Jolpica è il successore compatibile (storico dal 1950); OpenF1 copre dal 2023 e offre il live |
+| (inizio) | -   | Provider astratti dietro interfacce           | Passare da storico a live senza toccare l'UI                                                                            |
+| 2026-12-01 | MP0 | Rimosso scaffold Vite/React preesistente, adottato Next.js 16 App Router | Allineare il repo ad AGENTS.md e allo stack dello scope; il codice Vite era fuori stack |
+| 2026-12-01 | MP0 | Stack: Next.js 16.4.6, Tailwind 4 via @tailwindcss/turbopack, Vitest 5 + Testing Library, Prettier | Versioni stabili correnti; `typecheck` esegue `next typegen` per generare i tipi delle route |
+
+---
+
+## 6. LOG DELLE SESSIONI
+
+Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
+
+| Data     | Modello        | MP  | Fatto               | Resta da fare / prossima azione | Problemi |
+| -------- | -------------- | --- | ------------------- | ------------------------------- | -------- |
+| (inizio) | pianificazione | -   | Creato questo piano | Iniziare MP0                    | -        |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP0 | Next.js 16 + TS strict + Tailwind, ESLint, Prettier, Vitest, struttura cartelle, `.env.example`, placeholder home | Iniziare MP1 in `src/domain/` | `pnpm` assente, installato via npm; scaffold Vite preesistente rimosso su richiesta |
+
+---
+
+## 7. PROMPT DI AVVIO SESSIONE (per l'utente)
+
+Incolla questo a inizio di ogni nuova sessione, con qualsiasi modello:
+
+```
+Leggi AGENTS.md per intero e segui il protocollo della sezione 1.
+Verifica che lo stato dichiarato corrisponda a git, poi continua dal mini-progetto
+indicato nella sezione 0. Lavora solo su quell'MP. A fine sessione aggiorna
+la sezione 0 e il log, e fai commit.
+```
+
+Per chiudere in sicurezza prima di cambiare modello:
+
+```
+Stiamo per cambiare modello. Aggiorna AGENTS.md (sezione 0 e log) con lo stato esatto,
+spunta i task fatti, scrivi la prossima azione concreta e fai commit WIP.
+```
