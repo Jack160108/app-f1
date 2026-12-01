@@ -1,5 +1,9 @@
-import type { HistoricalProvider, LiveProvider } from "../types";
-import type { Season, LiveSession } from "@/domain";
+import type {
+  HistoricalProvider,
+  LiveProvider,
+  LiveSession as ProviderLiveSession,
+} from "../types";
+import type { Season } from "@/domain";
 
 import { createOpenF1Client } from "./client";
 import { createOpenF1LiveClient } from "./live-client";
@@ -16,8 +20,8 @@ const rateLimiter = new TokenBucketRateLimiter({
 const openF1Client = createOpenF1Client();
 const liveClient = createOpenF1LiveClient({ rateLimiter });
 
-export function createOpenF1Provider() {
-  const provider: HistoricalProvider & LiveProvider = {
+export function createOpenF1Provider(): HistoricalProvider & LiveProvider {
+  return {
     async getSeasons(): Promise<Season[]> {
       const sessions = await openF1Client.getSessions();
       return sessions
@@ -47,33 +51,31 @@ export function createOpenF1Provider() {
         }));
     },
 
-    async getRaceResults(season, round) {
+    async getRaceResults(season: number, round: number) {
       return [];
     },
 
-    async getQualifyingResults(season, round) {
+    async getQualifyingResults(season: number, round: number) {
       return [];
     },
 
-    async getSprintResults(season, round) {
+    async getSprintResults(season: number, round: number) {
       return [];
     },
 
-    async getDriverStandings(season, round) {
+    async getDriverStandings(season: number, round: number) {
       return [];
     },
 
-    async getConstructorStandings(season, round) {
+    async getConstructorStandings(season: number, round: number) {
       return [];
     },
 
-    async getCurrentSession(): Promise<LiveSession | null> {
+    async getCurrentSession(): Promise<ProviderLiveSession | null> {
       const session = await liveClient.getCurrentSession();
       if (!session) {
         return null;
       }
-      // Map the minimal session data to LiveSession type
-      // Using as any to bypass strict type checking for this mapping
       return {
         sessionKey: session.sessionKey,
         meetingKey: session.sessionKey,
@@ -82,7 +84,7 @@ export function createOpenF1Provider() {
         year: session.sessionKey > 0 ? session.sessionKey : 0,
         status: "not_started",
         action: "",
-      } as unknown as LiveSession;
+      } as ProviderLiveSession;
     },
 
     subscribe(
@@ -99,6 +101,4 @@ export function createOpenF1Provider() {
       return liveClient.replaySession(sessionKey, onUpdate);
     },
   };
-
-  return provider;
 }

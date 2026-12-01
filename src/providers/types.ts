@@ -41,4 +41,8 @@ export interface LiveProvider {
     sessionKey: number,
     onUpdate: (s: LiveSnapshot) => void,
   ): () => void; // returns unsubscribe function
+  replaySession(
+    sessionKey: number,
+    onUpdate: (s: LiveSnapshot) => void,
+  ): () => void;
 }
