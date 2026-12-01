@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCircuitLocation, formatRaceDate } from "@/lib/format";
+import {
+  formatCircuitLocation,
+  formatDriverName,
+  formatPoints,
+  formatRaceDate,
+  formatRaceStatus,
+} from "@/lib/format";
 
 describe("formatRaceDate", () => {
   it("formats an ISO date in Italian", () => {
@@ -37,5 +43,42 @@ describe("formatCircuitLocation", () => {
         country: "Italy",
       }),
     ).toBe("Italy");
+  });
+});
+
+describe("formatRaceStatus", () => {
+  it("translates common statuses", () => {
+    expect(formatRaceStatus("Finished")).toBe("Al traguardo");
+    expect(formatRaceStatus("Retired")).toBe("Ritirato");
+    expect(formatRaceStatus("Gearbox")).toBe("Cambio");
+  });
+
+  it("translates lapped statuses", () => {
+    expect(formatRaceStatus("+1 Lap")).toBe("+1 giro");
+    expect(formatRaceStatus("+2 Laps")).toBe("+2 giri");
+  });
+
+  it("keeps unknown statuses unchanged", () => {
+    expect(formatRaceStatus("Steering")).toBe("Steering");
+  });
+});
+
+describe("formatPoints", () => {
+  it("formats integer and decimal points", () => {
+    expect(formatPoints(25)).toBe("25");
+    expect(formatPoints(12.5)).toBe("12,5");
+  });
+});
+
+describe("formatDriverName", () => {
+  it("joins first and last name", () => {
+    expect(
+      formatDriverName({
+        id: "max_verstappen",
+        code: "VER",
+        firstName: "Max",
+        lastName: "Verstappen",
+      }),
+    ).toBe("Max Verstappen");
   });
 });

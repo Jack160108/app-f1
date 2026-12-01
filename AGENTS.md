@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP7**                                             |
-| Ultimo mini-progetto completato | MP6                                                 |
-| Prossima azione concreta        | Avviare MP7: pagina dettaglio gara `/seasons/[season]/races/[round]` con tab Gara/Qualifica/Sprint e tabelle risultati responsive |
+| Mini-progetto corrente          | **MP8**                                             |
+| Ultimo mini-progetto completato | MP7                                                 |
+| Prossima azione concreta        | Avviare MP8: pagina classifiche `/seasons/[season]/standings` con tab Piloti/Costruttori e gestione stagioni senza classifica costruttori |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP6: layout, calendario e selettore stagione        |
+| Ultimo commit                   | MP7: pagina risultati gara con tab                  |
 
 ---
 
@@ -244,14 +244,14 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** si può scegliere una stagione e vedere il calendario; funziona su mobile (320px) e desktop.
 
-#### MP7: UI, risultati di una gara `[ ]`
+#### MP7: UI, risultati di una gara `[x]`
 
 **Obiettivo:** pagina dettaglio gara.
 
-- [ ] Tab: Gara, Qualifica, Sprint (solo se esiste)
-- [ ] Tabella risultati: posizione, pilota, team, giri, tempo/distacco, punti, stato
-- [ ] Giro più veloce evidenziato, ritiri gestiti
-- [ ] Tabella scrollabile su mobile
+- [x] Tab: Gara, Qualifica, Sprint (solo se esiste)
+- [x] Tabella risultati: posizione, pilota, team, giri, tempo/distacco, punti, stato
+- [x] Giro più veloce evidenziato, ritiri gestiti
+- [x] Tabella scrollabile su mobile
 
 **DoD:** si apre una gara qualsiasi dal 1950 a oggi senza errori (testare almeno 1950, 1994, 2021, ultima stagione).
 
@@ -372,6 +372,11 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP6 | Tema chiaro/scuro class-based con `@custom-variant dark`, script inline pre-hydration e preferenza in `localStorage` (`pitwall-theme`), default dalla preferenza di sistema | Evita il flash del tema sbagliato, non richiede dipendenze e il toggle funziona senza stato React condiviso |
 | 2026-12-01 | MP6 | Date italiane con `Intl.DateTimeFormat("it-IT")` e `timeZone: "UTC"`, formatter creato lazy | Le date Jolpica sono date pure senza fuso orario: UTC evita slittamenti; il lazy init evita lavoro superfluo in prerender |
 | 2026-12-01 | MP6 | Con Cache Components/PPR `notFound()` dopo la shell restituisce HTTP 200 con la pagina 404 renderizzata | La navigazione e la UI sono corrette; ottenere lo status 404 reale richiederebbe di rinunciare alla shell parziale. Rivalutare in MP9/MP10 |
+| 2026-12-01 | MP7 | Pagina gara su `/seasons/[season]/races/[round]`; tab client Gara/Qualifica/Sprint con tutti i dati caricati dal server component e passati come props; tab Sprint solo se ci sono risultati | Un solo caricamento server per tutti i tab e cambio tab istantaneo; lo Sprint non esiste in molte stagioni, quindi il tab viene omesso |
+| 2026-12-01 | MP7 | Tabelle dentro wrapper `overflow-x-auto` con `min-width`, wrapper focusabile e region etichettata | Su mobile le sette colonne dei risultati non entrano: lo scroll resta confinato alla tabella e la pagina non va in overflow |
+| 2026-12-01 | MP7 | Giro più veloce evidenziato con riga viola e badge "GV"; detection da `fastestLap.rank === 1` oppure confronto dei tempi quando il rank manca (es. sprint) | Jolpica usa il rank quando disponibile ma lo omette negli sprint; molte stagioni storiche (es. 1950, 1994) non hanno affatto il dato, quindi il badge semplicemente non compare |
+| 2026-12-01 | MP7 | Stati Jolpica tradotti in italiano con fallback al valore originale; punti formattati con `Intl.NumberFormat("it-IT")` | L'UI è in italiano ma i dati upstream sono in inglese: i valori noti sono tradotti, quelli sconosciuti restano leggibili invece di sparire |
+| 2026-12-01 | MP7 | Parse condiviso di stagione/round in `src/lib/route-params.ts`; niente fetch del provider in `generateMetadata` (titolo `Gara {round} · Stagione {season}`) | Evita duplicazione tra le pagine e una chiamata al provider durante la generazione dei metadata; il nome della gara resta visibile nell'H1 |
 
 ---
 
@@ -389,6 +394,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP4 | `HistoricalProvider` in `providers/types.ts`, mapper completi (gare, risultati, qualifica, sprint, classifiche), `JolpicaProvider` e factory singleton con file cache; gestiti ritiri, squalifiche, tempi/fastest lap assenti, fasi qualifica vuote e piloti non classificati; 21 test nuovi (104 totali), `pnpm build` verde | Avviare MP5: route handlers API interne con provider iniettabile nei test | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP5 | Quattro route handler API con validazione parametri, errori JSON 400/404/502, header di cache e output rivalidato dal dominio; helper e factory iniettabili in `app/api/_lib/`; 18 test nuovi (122 totali), build verde e smoke test reale su tutti gli endpoint | Avviare MP6: layout e calendario con selettore stagione | nessuno |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP6 | Layout responsive con header/footer e tema chiaro/scuro persistente; route `/seasons/[season]` con selettore stagione (default ultima), calendario con date/circuiti/paesi e link gara; stati loading, errore, vuoto e 404; 14 test nuovi (136 totali), build verde e verifica con Chrome headless a 320px e 1280px senza overflow orizzontale | Avviare MP7: pagina dettaglio gara con tab Gara/Qualifica/Sprint e tabelle risultati | Con PPR `notFound()` risponde 200 ma mostra la pagina 404 (annotato nel Decision log) |
+| 2026-12-01 | deepseek-v4.1-flash-free | MP7 | Pagina gara con tab Gara/Qualifica/Sprint (Sprint solo se presente), tabelle risultati/qualifica/sprint scrollabili, ritiri e stati tradotti, giro più veloce evidenziato, loading/error/not-found dedicati; 25 test nuovi (161 totali), build verde e smoke reale su 1950/1, 1994/1, 2021/1, 2026/1, sprint 2023/4 e 2021/10; verifica 320px senza overflow | Avviare MP8: classifiche piloti e costruttori con tab e gestione stagioni senza costruttori | Con PPR `notFound()` risponde 200 ma mostra la pagina 404 (già noto); Jolpica non espone il giro più veloce per molte stagioni storiche, quindi il badge non compare (nessun errore) |
 
 ---
 

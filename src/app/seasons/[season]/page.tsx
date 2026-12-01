@@ -4,25 +4,14 @@ import { connection } from "next/server";
 
 import { RaceCalendar } from "@/components/race-calendar";
 import { SeasonSelector } from "@/components/season-selector";
+import { parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
-
-const SEASON_PATTERN = /^\d{4}$/;
-const FIRST_SEASON = 1950;
-
-function parseSeason(value: string): number | null {
-  if (!SEASON_PATTERN.test(value)) {
-    return null;
-  }
-
-  const season = Number(value);
-  return season >= FIRST_SEASON ? season : null;
-}
 
 export async function generateMetadata({
   params,
 }: PageProps<"/seasons/[season]">): Promise<Metadata> {
   const { season: seasonParam } = await params;
-  const season = parseSeason(seasonParam);
+  const season = parseSeasonValue(seasonParam);
 
   return {
     title: season === null ? "Stagione non valida" : `Stagione ${season}`,
@@ -33,7 +22,7 @@ export default async function SeasonPage({
   params,
 }: PageProps<"/seasons/[season]">) {
   const { season: seasonParam } = await params;
-  const season = parseSeason(seasonParam);
+  const season = parseSeasonValue(seasonParam);
 
   if (season === null) {
     notFound();
