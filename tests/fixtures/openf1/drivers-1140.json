@@ -1,0 +1,72 @@
+[
+  {
+    "driver_id": "VER",
+    "first_name": "Max",
+    "last_name": "Verstappen",
+    "country_code": "NED",
+    "permanent_number": "1"
+  },
+  {
+    "driver_id": "PER",
+    "first_name": "Sergio",
+    "last_name": "Perez",
+    "country_code": "MEX",
+    "permanent_number": "11"
+  },
+  {
+    "driver_id": "ALO",
+    "first_name": "Fernando",
+    "last_name": "Alonso",
+    "country_code": "ESP",
+    "permanent_number": "14"
+  },
+  {
+    "driver_id": "HUL",
+    "first_name": "Nico",
+    "last_name": "Hulkenberg",
+    "country_code": "GER",
+    "permanent_number": "27"
+  },
+  {
+    "driver_id": "OCO",
+    "first_name": "Esteban",
+    "last_name": "Ocon",
+    "country_code": "FRA",
+    "permanent_number": "31"
+  },
+  {
+    "driver_id": "RUS",
+    "first_name": "George",
+    "last_name": "Russell",
+    "country_code": "GBR",
+    "permanent_number": "63"
+  },
+  {
+    "driver_id": "BOT",
+    "first_name": "Valtteri",
+    "last_name": "Bottas",
+    "country_code": "FIN",
+    "permanent_number": "77"
+  },
+  {
+    "driver_id": "PIA",
+    "first_name": "Oscar",
+    "last_name": "Piastri",
+    "country_code": "AUS",
+    "permanent_number": "81"
+  },
+  {
+    "driver_id": "LEC",
+    "first_name": "Charles",
+    "last_name": "Leclerc",
+    "country_code": "MON",
+    "permanent_number": "16"
+  },
+  {
+    "driver_id": "STR",
+    "first_name": "Lance",
+    "last_name": "Stroll",
+    "country_code": "CAN",
+    "permanent_number": "18"
+  }
+]

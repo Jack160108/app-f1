@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP10**                                            |
-| Ultimo mini-progetto completato | MP9                                                 |
-| Prossima azione concreta        | Configurare workflow CI, soglie copertura e test E2E Playwright |
+| Mini-progetto corrente          | **MP11**                                            |
+| Ultimo mini-progetto completato | MP10                                                |
+| Prossima azione concreta        | Implementare OpenF1 storico: client con rate limiter e fixture, mapper sessioni/meetings/drivers/laps/stints/pit/weather, arricchire pagina gara 2023+ |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP9: miglioramenti accessibilità e i18n italiano    |
+| Ultimo commit                   | MP10: workflow CI, soglie copertura e setup Playwright E2E |
 
 ---
 
