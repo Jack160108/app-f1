@@ -14,7 +14,7 @@
 | Ultimo mini-progetto completato | MP14                                                |
 | Prossima azione concreta        | Committare il branch e verificare il deploy Vercel con replay/live disattivato |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | 2b9a81c MP15: fix dev 404 from stale root app directory (commit del branch in corso) |
+| Ultimo commit                   | 81d8256 MP14: free F1 live timing and OpenF1 race extras |
 
 ---
 
