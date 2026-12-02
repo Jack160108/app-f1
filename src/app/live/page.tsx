@@ -127,16 +127,6 @@ function useLiveFeed(): LivePageState {
           });
         });
 
-        source.addEventListener("error", (event) => {
-          if (!active) {
-            return;
-          }
-          if ((event as MessageEvent<unknown>).data !== undefined) {
-            return;
-          }
-          scheduleRetry();
-        });
-
         source.onerror = () => {
           if (!active) {
             return;
