@@ -1,6 +1,7 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { getOpenF1Provider } from "@/providers";
-import { LiveSnapshot } from "@/domain";
+import type { LiveSnapshot } from "@/domain";
 
 function useLiveSession() {
   const [state, setState] = useState<{
@@ -305,7 +306,7 @@ export default function LivePage() {
               Messaggi direzione gara
             </h2>
             <div className="space-y-2 max-h-40 overflow-y-auto">
-              {messages.map((msg, idx) => (
+              {messages.map((msg) => (
                 <p key={msg} className="text-zinc-600 text-sm">
                   {msg}
                 </p>

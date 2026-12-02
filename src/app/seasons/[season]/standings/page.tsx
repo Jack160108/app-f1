@@ -9,10 +9,8 @@ import { getHistoricalProvider } from "@/providers";
 
 export async function generateMetadata({
   params,
-}: {
-  params: { season: string };
-}): Promise<Metadata> {
-  const { season: seasonParam } = params;
+}: PageProps<"/seasons/[season]/standings">): Promise<Metadata> {
+  const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   if (season === null) {
@@ -24,10 +22,8 @@ export async function generateMetadata({
 
 export default async function StandingsPage({
   params,
-}: {
-  params: { season: string };
-}) {
-  const { season: seasonParam } = params;
+}: PageProps<"/seasons/[season]/standings">) {
+  const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   if (season === null) {
@@ -54,7 +50,7 @@ export default async function StandingsPage({
       >
         <Link
           href={`/seasons/${season}`}
-          className="inline-flex items-center gap-1 rounded-md font-medium text-zinc-600 transition:hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:text-red-400"
+          className="inline-flex items-center gap-1 rounded-md font-medium text-zinc-600 transition hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:text-red-400"
         >
           <ChevronLeftIcon />
           Stagione {season}

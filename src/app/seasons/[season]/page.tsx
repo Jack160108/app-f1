@@ -9,10 +9,8 @@ import { getHistoricalProvider } from "@/providers";
 
 export async function generateMetadata({
   params,
-}: {
-  params: { season: string };
-}): Promise<Metadata> {
-  const { season: seasonParam } = params;
+}: PageProps<"/seasons/[season]">): Promise<Metadata> {
+  const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   return {
@@ -22,10 +20,8 @@ export async function generateMetadata({
 
 export default async function SeasonPage({
   params,
-}: {
-  params: { season: string };
-}) {
-  const { season: seasonParam } = params;
+}: PageProps<"/seasons/[season]">) {
+  const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   if (season === null) {

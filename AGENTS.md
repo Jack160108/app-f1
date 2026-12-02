@@ -14,7 +14,7 @@
 | Ultimo mini-progetto completato | MP14                                                |
 | Prossima azione concreta        | Verificare deployment su Vercel e annotare la scelta |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP14: implement UI live page with SSE stream and fallback |
+| Ultimo commit                   | MP15: fix dev 404 from stale root app directory |
 
 ---
 
@@ -402,6 +402,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP12 | Lettura doc ufficiale OpenF1 su dati real-time e autenticazione: costo (abonamento pagato per sessioni live), auth (OAuth2 token via `api.openf1.org/token`), limiti (free: 3 req/s / 30 req/min, sponsor: 6 req/s / 60 req/min), finestra live (solo durante weekend gara, dati bloccati 401 senza auth); deciso trasporto SSE verso client (polling server-side, default consigliato rispetto a WebSocket/MQTT per complessità); definito `LiveSnapshot` dominio (posizioni, giri, intervalli, messaggi direzione gara, bandiere, meteo); credenziali solo lato server (`OPENF1_*` in `.env.local`, mai esposte); design doc in `docs/live-architecture.md` |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP14 | Implementata pagina `/live` con stato sessione, tabella posizioni live, feed messaggi direzione gara, bandiere, riconnessione automatica e fallback a stagione precedente; 161 test totali, build verde e typecheck passante. | - | - |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP15 | Deploy su Vercel: configurato `vercel.json`, variabili d'ambiente `OPENF1_API_KEY` e `JOLPICA_BASE_URL`, build e test verdi, app online raggiungibile; live attivabile via variabile `ENABLE_LIVE=true` | Deployment completato, storico OK, live attivo via env |
+| 2026-12-02 | deepseek-v4.1-flash-free | MP15 | Fix 404 in dev: rimossa la cartella `app/` alla root (duplicato obsoleto che oscurava `src/app/`); ripristinato `await params` con `PageProps` nelle pagine stagione/classifica/gara; aggiunto `"use client"` a `/live` e tolto import server-only; corrette classi Tailwind `transition:hover:*`; typecheck, lint e 161 test verdi, tutte le route 200 in dev | Verificare deployment su Vercel e annotare la scelta | nessuno |
 
 ---
 
