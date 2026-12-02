@@ -83,6 +83,21 @@ describe("OpenF1 client", () => {
     expect(stints[0]?.session_key).toBe(9515);
   });
 
+  it("treats a 404 no-results response as an empty list", async () => {
+    const stub = createFetchStub(() =>
+      createJsonResponse(
+        { detail: "No results found." },
+        { status: 404 },
+      ),
+    );
+    const client = createOpenF1Client({
+      http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
+      rateLimiter: { acquire: async () => undefined },
+    });
+
+    await expect(client.getTeamRadio(11234)).resolves.toEqual([]);
+  });
+
   it("rejects responses that do not match the schema", async () => {
     const stub = createFetchStub(() =>
       createJsonResponse([{ unexpected: true }]),

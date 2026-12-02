@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { createHttpClient, type HttpClient } from "@/lib/http";
+import { createHttpClient, HttpError, type HttpClient } from "@/lib/http";
 import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
 
 import {
@@ -77,8 +77,8 @@ export function createOpenF1Client(
   async function request<T>(
     path: string,
     params: Record<string, string | number | undefined>,
-    schema: z.ZodType<T>,
-  ): Promise<T> {
+    schema: z.ZodType<T[]>,
+  ): Promise<T[]> {
     const url = new URL(path, baseUrl);
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) {
@@ -86,10 +86,18 @@ export function createOpenF1Client(
       }
     }
 
-    const payload = await http.getJson(url.toString(), {
-      headers: { "User-Agent": userAgent },
-      beforeRequest: () => rateLimiter.acquire(),
-    });
+    let payload: unknown;
+    try {
+      payload = await http.getJson(url.toString(), {
+        headers: { "User-Agent": userAgent },
+        beforeRequest: () => rateLimiter.acquire(),
+      });
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) {
+        return [];
+      }
+      throw error;
+    }
 
     const parsed = schema.safeParse(payload);
     if (!parsed.success) {

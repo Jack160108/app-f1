@@ -9,11 +9,11 @@ export const openF1SessionSchema = z
     session_type: z.string(),
     date_start: z.string(),
     date_end: z.string(),
-    circuit_short_name: z.string().optional(),
-    country_name: z.string().optional(),
-    location: z.string().optional(),
-    gmt_offset: z.string().optional(),
-    is_cancelled: z.boolean().optional(),
+    circuit_short_name: z.string().nullable().optional(),
+    country_name: z.string().nullable().optional(),
+    location: z.string().nullable().optional(),
+    gmt_offset: z.string().nullable().optional(),
+    is_cancelled: z.boolean().nullable().optional(),
   })
   .passthrough();
 
@@ -24,14 +24,14 @@ export const openF1DriverSchema = z
     session_key: z.number().int().optional(),
     meeting_key: z.number().int().optional(),
     driver_number: z.number().int(),
-    name_acronym: z.string().optional(),
-    full_name: z.string().optional(),
-    broadcast_name: z.string().optional(),
-    first_name: z.string().optional(),
-    last_name: z.string().optional(),
-    team_name: z.string().optional(),
-    team_colour: z.string().optional(),
-    country_code: z.string().optional(),
+    name_acronym: z.string().nullable().optional(),
+    full_name: z.string().nullable().optional(),
+    broadcast_name: z.string().nullable().optional(),
+    first_name: z.string().nullable().optional(),
+    last_name: z.string().nullable().optional(),
+    team_name: z.string().nullable().optional(),
+    team_colour: z.string().nullable().optional(),
+    country_code: z.string().nullable().optional(),
   })
   .passthrough();
 
@@ -122,9 +122,9 @@ export const openF1SessionResultSchema = z
     position: z.number().int().nullable(),
     number_of_laps: z.number().int().nullable().optional(),
     points: z.number().nullable().optional(),
-    dnf: z.boolean().optional(),
-    dns: z.boolean().optional(),
-    dsq: z.boolean().optional(),
+    dnf: z.boolean().nullable().optional(),
+    dns: z.boolean().nullable().optional(),
+    dsq: z.boolean().nullable().optional(),
     duration: z.number().nullable().optional(),
     gap_to_leader: z.union([z.number(), z.string(), z.null()]).optional(),
   })
