@@ -14,7 +14,7 @@
 | Ultimo mini-progetto completato | MP14                                                |
 | Prossima azione concreta        | Committare il branch e verificare il deploy Vercel con replay/live disattivato |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | 81d8256 MP14: free F1 live timing and OpenF1 race extras |
+| Ultimo commit                   | 81d8256 MP14: free F1 live timing and OpenF1 race extras; 356c7fc fix reconnect live |
 
 ---
 
