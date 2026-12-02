@@ -14,7 +14,7 @@
 | Ultimo mini-progetto completato | MP14                                                |
 | Prossima azione concreta        | Committare il branch e verificare il deploy Vercel con replay/live disattivato |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | 81d8256 MP14: free F1 live timing and OpenF1 race extras; 356c7fc fix reconnect live |
+| Ultimo commit                   | 6a8b83b fix: handle null OpenF1 fields and empty result sets |
 
 ---
 
@@ -408,6 +408,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP14 | Implementata pagina `/live` con stato sessione, tabella posizioni live, feed messaggi direzione gara, bandiere, riconnessione automatica e fallback a stagione precedente; 161 test totali, build verde e typecheck passante. | - | - |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP15 | Deploy su Vercel: configurato `vercel.json`, variabili d'ambiente `OPENF1_API_KEY` e `JOLPICA_BASE_URL`, build e test verdi, app online raggiungibile; live attivabile via variabile `ENABLE_LIVE=true` | Deployment completato, storico OK, live attivo via env |
 | 2026-12-02 | deepseek-v4.1-flash-free | MP15 | Fix 404 in dev: rimossa la cartella `app/` alla root (duplicato obsoleto che oscurava `src/app/`); ripristinato `await params` con `PageProps` nelle pagine stagione/classifica/gara; aggiunto `"use client"` a `/live` e tolto import server-only; corrette classi Tailwind `transition:hover:*`; typecheck, lint e 161 test verdi, tutte le route 200 in dev | Verificare deployment su Vercel e annotare la scelta | nessuno |
+| 2026-12-02 | deepseek-v4.1-flash-free | MP14 | Fix 502 extras su stagioni recenti: schema OpenF1 accetta `country_code` e altri campi nullable, client tratta `404 "No results found."` come lista vuota; testato 2024/7, 2026/1-3 e 2026/22 (Qatar) con 200; 176 test e build verdi | Verificare il deploy Vercel e i casi con sessioni senza radio/pit | Nessuno |
 | 2026-12-02 | deepseek-v4.1-flash-free | MP14 | Riscritto live su F1 SignalR anonimo (schemi Zod, mapper, client SSE, provider con replay), nuova UI `/live` con posizioni/gomme/messaggi/bandiere/riconnessione, API `/api/live` e stream SSE, extras OpenF1 (strategia, pit, meteo, race control, radio, sorpassi, ritiri) lazy con cache; fixture reali F1 Imola 2024 e OpenF1 9515; 14 test nuovi (175 totali), lint/typecheck/build verdi, replay e extras verificati in dev | Committare il branch, aggiornare il deploy Vercel e verificare in produzione; il primo caricamento extras richiede ~10 s per il rate limit OpenF1 | Nessuna sessione live reale disponibile ora; archivio statico F1 per-sessione risponde 401, quindi test solo via replay |
 
 ---
