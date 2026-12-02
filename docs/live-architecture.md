@@ -1,133 +1,116 @@
-# Live Architecture Design Document (MP12)
+# Live Architecture
 
 ## 1. Overview
-Design for real-time Formula 1 data display using OpenF1 live data during race weekends.
 
-## 2. Data Sources
-- **OpenF1 Historical**: Free, no auth, 2023+ sessions, laps, car telemetry, pit stops, weather
-- **OpenF1 Live (Paid)**: Requires OAuth2 authentication, provides real-time positions, lap times, intervals, race control messages, flags
-- Data available from 2023 season onwards
+The live experience uses two free data sources:
 
-## 3. Authentication
-- OAuth2 access token via `POST api.openf1.org/token`
-- Credentials (`OPENF1_USERNAME`, `OPENF1_PASSWORD`) stored in `.env.local` only
-- Token expires after 3600 seconds (1 hour)
-- Token refreshed automatically before expiry
-- All API calls include `Authorization: Bearer <token>` header
+1. **F1 official live timing** (`livetiming.formula1.com`) for in-session data:
+   positions, laps, gaps, tyres, race control, flags and weather.
+2. **OpenF1** (`api.openf1.org/v1/`) for delayed/historical enrichment:
+   strategy, pit stops, race control history, team radio and overtakes.
 
-## 4. Rate Limits
-- **Free tier**: 3 req/s, 30 req/min (REST); unauthenticated requests blocked during live sessions
-- **Sponsor tier**: 6 req/s, 60 req/min (REST)
-- **MQTT/WebSocket**: 10 concurrent connections (Sponsor tier)
-- **Recommendation**: Use SSE or MQTT/WebSocket for live data, avoid polling during sessions
+OpenF1's real-time tier is paid and is not required. F1's anonymous SignalR
+topics cover the live display; OpenF1 fills the data that becomes available
+outside the live window (roughly 30 minutes after a session).
 
-## 5. Transport Mechanism
-### 5.1 SSE (Server-Sent Events) - Recommended
-- Server-side polling of OpenF1 `/sessions` endpoint
-- SSE connection from server to client via `/api/live/stream`
-- Automatic reconnection with exponential backoff
-- Fallback to last known data if connection lost
-- Simpler implementation, built into Next.js
+## 2. Source Details
 
-### 5.2 WebSocket / MQTT
-- Direct connection to `mqtt.openf1.org:8883` (TLS) or `wss://mqtt.openf1.org:8084/mqtt`
-- More complex setup, requires MQTT client library
-- Higher concurrency (10 simultaneous connections on sponsor tier)
-- Use case: when real-time push is critical and SSE limitations exist
+| Source | Coverage | Auth | Limit |
+| --- | --- | --- | --- |
+| F1 live timing | Current race weekend | None for the public topics | Public, be conservative |
+| OpenF1 historical | 2023+ | None | 3 req/s, 30 req/min |
 
-### 5.3 Decision: SSE
-- Chosen as default transport for MP13-MP14
-- Reasons:
-  - Simpler implementation within Next.js App Router
-  - Built-in reconnection handling
-  - Sufficient for position/interval updates (~3s delay acceptable)
-  - No external dependencies (no MQTT client needed)
-  - Fallback to polling if SSE fails
-- WebSocket/MQTT available as alternative if SSE proves insufficient
+F1 public topics used: `Heartbeat`, `SessionInfo`, `SessionStatus`,
+`TimingData`, `TimingAppData`, `LapCount`, `LapSeries`, `DriverList`,
+`RaceControlMessages`, `TrackStatus`, `WeatherData`, `WeatherForecast`,
+`ExtrapolatedClock`, `TopThree`.
 
-## 6. LiveSnapshot Domain Model
-Defined in `src/domain/live-snapshot.ts`:
+`Position.z` and `CarData.z` require an F1 TV token and are intentionally not
+used.
 
-```typescript
-interface Position {
-  driverId: string;
-  position: number;
-  timeGap: string | null;        // Gap to leader (e.g. "+15.237")
-  fastestLap: Timing | null;     // Fastest lap time data
-  interval: string | null;        // Interval to next car
-}
+## 3. Session Detection
 
-interface LiveSnapshot {
-  sessionKey: number;
-  meetingKey: number;
-  sessionName: string;           // "Race", "Qualifying", "Sprint"
-  sessionType: string;
-  dateStart: string;
-  dateEnd: string;
-  year: number;
-  positionCount: number;
-  lastUpdate: string;            // ISO timestamp of last update
-  positions: Position[];         // Current positions array
-  weather: WeatherData | null;  // Current weather conditions
-  flags: string[];               // ["green", "yellow", "red", etc.]
-  messages: string[];            // Race control messages
-}
+`GET https://livetiming.formula1.com/static/SessionInfo.json` is the only
+public static file currently available. It returns the latest session
+(including a finished one). Per-session static archives return `401` in 2026,
+so fixtures from `undercut-f1` are used for replay.
+
+A session is considered live when its status is not completed/cancelled and the
+current time is inside the start/end window (with a small pre/post margin).
+The API returns the latest session with `isLive: false` when nothing is active.
+
+## 4. Transport
+
+The provider talks to the SignalR endpoint using SSE:
+
+1. `POST /signalrcore/negotiate?negotiateVersion=1`
+2. `GET /signalrcore?id=<connectionToken>` with
+   `Accept: text/event-stream` and the cookies from the negotiate response
+3. `POST` the JSON handshake `{"protocol":"json","version":1}\u001e`
+4. `POST` `{"type":1,"target":"Subscribe","arguments":[[topics]]}\u001e`
+5. Parse SSE `data:` lines, stripping the BOM and the `\u001e` separator.
+
+Do **not** use `/signalrcore/connect`: the edge returns `401` for that path.
+The provider reconnects with exponential backoff and only connects while a
+session is live.
+
+## 5. Domain Model
+
+`LiveSession` (`src/domain/live-session.ts`) stores session metadata and
+`isLive`. `LiveSnapshot` (`src/domain/live-snapshot.ts`) contains:
+
+- session metadata
+- current/total lap and remaining time
+- positions (`driverNumber`, `code`, `name`, `team`, `teamColour`, `position`,
+  `laps`, `gapToLeader`, `interval`, `lastLap`, `bestLap`, `tyre`, `tyreAge`,
+  `inPit`, `retired`)
+- latest weather, track status, flags and race control messages
+
+## 6. API Routes
+
+- `GET /api/live`: latest session and `isLive` flag.
+- `GET /api/live/stream`: SSE stream with `session`, `snapshot` and `keepalive`
+  events.
+- `GET /api/seasons/[season]/races/[round]/extras`: lazy OpenF1 extras for a
+  race. Completed seasons are cached for a day at the HTTP layer; the provider
+  keeps an in-memory cache as well.
+
+The live page opens the stream only when `isLive` is true and reconnects with
+backoff. If nothing is live it shows the last known session or a calendar link.
+
+## 7. Replay
+
+Replay is the way to develop and test without a race weekend:
+
+```bash
+F1_LIVE_REPLAY_SESSION_FILE=tests/fixtures/f1-live/imola-2024-subscribe.json \
+F1_LIVE_REPLAY_FILE=tests/fixtures/f1-live/imola-2024-live.jsonl \
+pnpm dev
 ```
 
-## 7. API Routes
-### 7.1 `GET /api/live` - Session Status
-- Returns current session state: `active`, `completed`, `not_started`, `unknown`
-- If no session is live, returns the next upcoming session
-- Validates OPENF1 credentials, returns 401 if missing/invalid
+The session file is applied first, so the initial snapshot already contains the
+grid and session metadata. The JSONL file is then replayed message by message
+(default every 250 ms, configurable with `F1_LIVE_REPLAY_INTERVAL_MS`).
 
-### 7.2 `GET /api/live/stream` - SSE Stream
-- Server-Sent Events endpoint
-- Polls OpenF1 sessions/laps data at interval configurable via env
-- Emits `LiveSnapshot` updates when data changes
-- Headers: `Cache-Control: no-cache, no-store, must-revalidate`
-- Client can connect via `EventSource` or custom wrapper
+## 8. OpenF1 Extras
 
-### 7.3 Credentials Management
-- `OPENF1_USERNAME` and `OPENF1_PASSWORD` in `.env.local`
-- Never committed to git (in `.gitignore`)
-- Server-side only: credentials never exposed to browser
-- Fallback: if no credentials provided, app shows historical data only
+For 2023+ races the race page loads extras on demand from
+`/api/seasons/[season]/races/[round]/extras`. The provider:
 
-## 8. Replay/Mock Mode
-### 8.1 Purpose
-- Develop and test live features without weekend of gara
-- No paid OpenF1 subscription needed
-- Use recorded session data as if it were live
+- finds the OpenF1 `Race` session closest to the Jolpica race date
+- fetches drivers, stints, pit stops, weather, race control, team radio,
+  session result and overtakes
+- maps raw OpenF1 shapes to internal types before leaving the provider
+- caches the result per season/date
 
-### 8.2 Implementation
-- `GET /api/live/replay?file=/path/to/fixture.json`
-- Loads recorded session data from `tests/fixtures/openf1/`
-- Emits updates at configurable speed multiplier (1x, 2x, 10x realtime)
-- Acts as same data source as live mode for UI components
-- Testable with Vitest using mocked SSE events
+Because OpenF1's free limit is 30 requests/minute, the first load of an uncached
+race can take ~10 seconds. The UI shows a loading state; subsequent loads are
+served from cache.
 
-### 8.3 Fixture Data
-- `tests/fixtures/openf1/sessions-2023.json`
-- `tests/fixtures/openf1/drivers-1140.json`
-- Additional fixtures as needed for laps, weather, pit stops
+## 9. Security and Limitations
 
-## 9. Error Handling
-- 401 Unauthorized: credentials missing/invalid, show historical data only
-- 429 Too Many Requests: respect `Retry-After` header, exponential backoff
-- Connection lost: automatic reconnection, display "stale" data with warning
-- Token expired: refresh automatically, seamless transition
-- Session ended: gracefully transition to historical/next session view
-
-## 10. UI Considerations
-- `/live` page shows session status (active/inactive/upcoming)
-- Live position table with driver positions, gaps, intervals
-- Flag/banner area showing current race conditions (green/yellow/red)
-- Message feed for race control updates
-- "Connection lost" state with "Reconnect" button
-- Fallback: if no session live, shows last race and next event schedule
-
-## 11. Migration Path
-- MP12: Design doc approved, LiveSnapshot type defined
-- MP13: LiveProvider implementation with auth, SSE stream
-- MP14: UI live page with reconnection, fallback, indicators
-- MP15: Deploy with environment variables, monitor errors
+- No credentials are sent to the browser; all external calls run server-side.
+- No F1 TV token or OpenF1 paid token is required.
+- Live data is only available during an active session; otherwise the UI falls
+  back to the latest known session and the calendar.
+- OpenF1 history starts in 2023; earlier races simply omit the extras section.

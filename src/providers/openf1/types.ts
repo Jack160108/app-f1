@@ -1,114 +1,96 @@
-import { z } from "zod";
-
-const rawSessionSchema = z.object({
-  session_key: z.number(),
-  session_name: z.string(),
-  session_type: z.string(),
-  date_start: z.string(),
-  date_end: z.string(),
-  meeting_key: z.number(),
-  circuit_key: z.number(),
-  country_code: z.string(),
-  year: z.number(),
-  gmt_offset: z.string().optional(),
-  is_cancelled: z.boolean(),
-});
-
-const rawDriverSchema = z.object({
-  driver_id: z.string(),
-  first_name: z.string(),
-  last_name: z.string(),
-  country_code: z.string().optional(),
-  permanent_number: z.string().optional(),
-});
-
-const rawLapSchema = z.object({
-  driver_id: z.string(),
-  lap_number: z.number(),
-  stint: z.string().optional(),
-  duration: z.string().optional(),
-  date: z.string(),
-  time: z.string(),
-  is_personal_best: z.boolean().optional(),
-});
-
-const rawPitStopSchema = z.object({
-  driver_id: z.string(),
-  lap_number: z.number(),
-  duration: z.string().optional(),
-  time: z.string().optional(),
-  pit_duration: z.string().optional(),
-});
-
-const rawWeatherSchema = z.object({
-  air_temperature: z.number().optional(),
-  track_temperature: z.number().optional(),
-  air_humidity: z.number().optional(),
-  wind_speed: z.number().optional(),
-  wind_direction: z.number().optional(),
-  precipitation: z.number().optional(),
-  rain_intensity: z.number().optional(),
-  rain_start_timestamp: z.string().optional(),
-  location: z.string().optional(),
-  time_stamp: z.string().optional(),
-});
-
-// Exported types for OpenF1 mapped data (used for enriching race page 2023+)
-export interface MappedLap {
-  driverId: string;
-  driver: {
-    id: string;
-    code: string | null;
-    firstName: string;
-    lastName: string;
-    nationality: string | null;
-  };
-  lapNumber: number;
-  stint: string | null;
-  duration: string | null;
-  date: string;
-  time: string;
-  isPersonalBest: boolean;
-}
-
-export interface MappedPitStop {
-  driverId: string;
-  driver: {
-    id: string;
-    code: string | null;
-    firstName: string;
-    lastName: string;
-    nationality: string | null;
-  };
-  lap: number;
-  duration: string | null;
-  time: string | null;
-  pitDuration: string | null;
-}
-
-export interface MappedWeather {
-  temperature: number | null;
-  trackTemperature: number | null;
-  humidity: number | null;
-  windSpeed: number | null;
-  windDirection: number | null;
-  precipitation: number | null;
-  rainIntensity: number | null;
-  rainStartTimestamp: string | null;
-  location: string | null;
-  timeStamp: string | null;
-}
-
-export interface MappedSession {
+export interface OpenF1RaceSession {
   sessionKey: number;
-  sessionName: string;
-  sessionType: string;
+  meetingKey: number;
+  year: number;
+  name: string;
+  type: string;
+  location: string | null;
+  country: string | null;
+  circuit: string | null;
   dateStart: string;
   dateEnd: string;
-  meetingKey: number;
-  circuitKey: number;
-  countryCode: string;
-  year: number;
-  gmtOffset: string;
-  isCancelled: boolean;
+}
+
+export interface OpenF1Driver {
+  driverNumber: number;
+  code: string | null;
+  name: string;
+  team: string | null;
+  teamColour: string | null;
+}
+
+export interface OpenF1Stint {
+  driverNumber: number;
+  stintNumber: number;
+  lapStart: number;
+  lapEnd: number | null;
+  compound: string | null;
+  tyreAgeAtStart: number | null;
+}
+
+export interface OpenF1PitStop {
+  driverNumber: number;
+  lap: number;
+  date: string;
+  duration: number | null;
+  laneDuration: number | null;
+  stopDuration: number | null;
+}
+
+export interface OpenF1Weather {
+  date: string;
+  airTemperature: number | null;
+  trackTemperature: number | null;
+  humidity: number | null;
+  pressure: number | null;
+  rainfall: number | null;
+  windDirection: number | null;
+  windSpeed: number | null;
+}
+
+export interface OpenF1RaceControlMessage {
+  date: string;
+  lap: number | null;
+  category: string;
+  flag: string | null;
+  scope: string | null;
+  driverNumber: number | null;
+  message: string;
+}
+
+export interface OpenF1TeamRadio {
+  date: string;
+  driverNumber: number;
+  recordingUrl: string;
+}
+
+export interface OpenF1SessionResult {
+  position: number | null;
+  driverNumber: number;
+  laps: number | null;
+  points: number | null;
+  dnf: boolean;
+  dns: boolean;
+  dsq: boolean;
+  duration: number | null;
+  gapToLeader: number | string | null;
+}
+
+export interface OpenF1Overtake {
+  date: string;
+  overtakingDriverNumber: number;
+  overtakenDriverNumber: number;
+  position: number;
+}
+
+export interface RaceExtras {
+  session: OpenF1RaceSession;
+  drivers: OpenF1Driver[];
+  stints: OpenF1Stint[];
+  pitStops: OpenF1PitStop[];
+  weather: OpenF1Weather[];
+  raceControl: OpenF1RaceControlMessage[];
+  teamRadio: OpenF1TeamRadio[];
+  results: OpenF1SessionResult[];
+  overtakes: OpenF1Overtake[];
 }

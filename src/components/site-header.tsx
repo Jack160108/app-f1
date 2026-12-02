@@ -29,6 +29,12 @@ export function SiteHeader() {
           >
             Calendario
           </Link>
+          <Link
+            href="/live"
+            className="rounded-full px-3 py-1.5 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+          >
+            Live
+          </Link>
         </nav>
 
         <ThemeToggle />

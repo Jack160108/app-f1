@@ -1,24 +1,24 @@
-import { getOpenF1Provider } from "@/providers";
+import { connection } from "next/server";
+
+import { getLiveProvider } from "@/providers";
 
 export const GET = async (): Promise<Response> => {
-  const provider = getOpenF1Provider();
-  const session = await provider.getCurrentSession();
+  await connection();
 
-  if (!session) {
-    return new Response(
-      JSON.stringify({ session: null, isLive: false }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store, max-age=0",
-        },
-      },
-    );
+  const provider = getLiveProvider();
+
+  let session = null;
+  try {
+    session = await provider.getCurrentSession();
+  } catch {
+    session = null;
   }
 
   return new Response(
-    JSON.stringify({ session, isLive: true }),
+    JSON.stringify({
+      session,
+      isLive: session?.isLive ?? false,
+    }),
     {
       status: 200,
       headers: {

@@ -1,6 +1,7 @@
 import type {
   ConstructorStanding,
   DriverStanding,
+  LiveSession,
   LiveSnapshot,
   QualifyingResult,
   Race,
@@ -25,24 +26,14 @@ export interface HistoricalProvider {
   ): Promise<ConstructorStanding[]>;
 }
 
-export interface LiveSession {
-  sessionKey: number;
-  meetingKey: number;
-  sessionName: string;
-  sessionType: string;
-  year: number;
-  status: "not_started" | "in_progress" | "completed" | "cancelled";
-  action: string;
-}
-
 export interface LiveProvider {
   getCurrentSession(): Promise<LiveSession | null>;
   subscribe(
     sessionKey: number,
-    onUpdate: (s: LiveSnapshot) => void,
-  ): () => void; // returns unsubscribe function
+    onUpdate: (snapshot: LiveSnapshot) => void,
+  ): () => void;
   replaySession(
     sessionKey: number,
-    onUpdate: (s: LiveSnapshot) => void,
+    onUpdate: (snapshot: LiveSnapshot) => void,
   ): () => void;
 }

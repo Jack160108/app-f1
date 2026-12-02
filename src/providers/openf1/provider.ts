@@ -1,104 +1,195 @@
-import type {
-  HistoricalProvider,
-  LiveProvider,
-  LiveSession as ProviderLiveSession,
-} from "../types";
-import type { Season } from "@/domain";
+import { createMemoryCache, type Cache } from "@/lib/cache";
 
-import { createOpenF1Client } from "./client";
-import { createOpenF1LiveClient } from "./live-client";
-import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
+import { createOpenF1Client, type OpenF1Client } from "./client";
+import {
+  mapDriver,
+  mapOvertake,
+  mapPitStop,
+  mapRaceControl,
+  mapSession,
+  mapSessionResult,
+  mapStint,
+  mapTeamRadio,
+  mapWeather,
+} from "./mapper";
+import type { RaceExtras } from "./types";
+import type { RawOpenF1Session } from "./schemas";
 
-const rateLimiter = new TokenBucketRateLimiter({
-  burst: 3,
-  sustained: 30,
-  sustainedIntervalMs: 60 * 1000,
-  now: Date.now,
-  sleep: async (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
-});
+export interface OpenF1ExtrasProvider {
+  getRaceExtras(season: number, raceDate: string): Promise<RaceExtras | null>;
+}
 
-const openF1Client = createOpenF1Client();
-const liveClient = createOpenF1LiveClient({ rateLimiter });
+export interface OpenF1ExtrasProviderOptions {
+  client?: OpenF1Client;
+  cache?: Cache | null;
+  now?: () => number;
+}
 
-export function createOpenF1Provider(): HistoricalProvider & LiveProvider {
+const COMPLETED_SEASON_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const CURRENT_SEASON_TTL_MS = 10 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function parseDate(value: string): number | null {
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
+
+function pickRaceSession(
+  sessions: readonly RawOpenF1Session[],
+  raceDate: string,
+): RawOpenF1Session | null {
+  const target = parseDate(`${raceDate}T00:00:00Z`);
+  if (target === null) {
+    return null;
+  }
+
+  let best: { session: RawOpenF1Session; distance: number } | null = null;
+
+  for (const session of sessions) {
+    if (
+      session.is_cancelled === true ||
+      session.session_type.toLowerCase() !== "race"
+    ) {
+      continue;
+    }
+
+    const start = parseDate(session.date_start);
+    if (start === null) {
+      continue;
+    }
+
+    const distance = Math.abs(start - target);
+    if (distance > 2 * DAY_MS) {
+      continue;
+    }
+
+    if (best === null || distance < best.distance) {
+      best = { session, distance };
+    }
+  }
+
+  return best?.session ?? null;
+}
+
+export function createOpenF1ExtrasProvider(
+  options: OpenF1ExtrasProviderOptions = {},
+): OpenF1ExtrasProvider {
+  const client = options.client ?? createOpenF1Client();
+  const cache =
+    options.cache === undefined ? createMemoryCache() : options.cache;
+  const now = options.now ?? Date.now;
+
+  async function loadExtras(
+    season: number,
+    raceDate: string,
+  ): Promise<RaceExtras | null> {
+    const sessions = await client.getSessions({
+      year: season,
+      sessionName: "Race",
+    });
+    const rawSession = pickRaceSession(sessions, raceDate);
+    if (rawSession === null) {
+      return null;
+    }
+
+    const sessionKey = rawSession.session_key;
+    const [
+      drivers,
+      stints,
+      pitStops,
+      weather,
+      raceControl,
+      teamRadio,
+      results,
+      overtakes,
+    ] = await Promise.all([
+      client.getDrivers(sessionKey),
+      client.getStints(sessionKey),
+      client.getPitStops(sessionKey),
+      client.getWeather(sessionKey),
+      client.getRaceControl(sessionKey),
+      client.getTeamRadio(sessionKey),
+      client.getSessionResult(sessionKey),
+      client.getOvertakes(sessionKey),
+    ]);
+
+    return {
+      session: mapSession(rawSession),
+      drivers: drivers.map(mapDriver).sort(
+        (left, right) => left.driverNumber - right.driverNumber,
+      ),
+      stints: stints
+        .map(mapStint)
+        .sort(
+          (left, right) =>
+            left.driverNumber - right.driverNumber ||
+            left.stintNumber - right.stintNumber,
+        ),
+      pitStops: pitStops
+        .map(mapPitStop)
+        .sort(
+          (left, right) =>
+            left.driverNumber - right.driverNumber || left.lap - right.lap,
+        ),
+      weather: weather
+        .map(mapWeather)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+      raceControl: raceControl
+        .map(mapRaceControl)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+      teamRadio: teamRadio
+        .map(mapTeamRadio)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+      results: results
+        .map(mapSessionResult)
+        .sort((left, right) => {
+          if (left.position === null && right.position === null) {
+            return left.driverNumber - right.driverNumber;
+          }
+          if (left.position === null) {
+            return 1;
+          }
+          if (right.position === null) {
+            return -1;
+          }
+          return left.position - right.position;
+        }),
+      overtakes: overtakes
+        .map(mapOvertake)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+    };
+  }
+
   return {
-    async getSeasons(): Promise<Season[]> {
-      const sessions = await openF1Client.getSessions();
-      return sessions
-        .filter((s) => !s.isCancelled)
-        .map((s) => ({
-          year: s.year,
-        }));
-    },
-
-    async getSchedule(season: number) {
-      "use server";
-      const sessions = await openF1Client.getSessions();
-      return sessions
-        .filter((s) => s.year === season && !s.isCancelled)
-        .map((s) => ({
-          season: s.year,
-          round: 1,
-          name: s.sessionName,
-          circuit: {
-            id: String(s.circuitKey),
-            name: s.sessionName,
-            locality: "",
-            country: s.countryCode?.substring(0, 2) ?? "",
-          },
-          date: s.dateStart,
-          time: "",
-        }));
-    },
-
-    async getRaceResults(season: number, round: number) {
-      return [];
-    },
-
-    async getQualifyingResults(season: number, round: number) {
-      return [];
-    },
-
-    async getSprintResults(season: number, round: number) {
-      return [];
-    },
-
-    async getDriverStandings(season: number, round: number) {
-      return [];
-    },
-
-    async getConstructorStandings(season: number, round: number) {
-      return [];
-    },
-
-    async getCurrentSession(): Promise<ProviderLiveSession | null> {
-      const session = await liveClient.getCurrentSession();
-      if (!session) {
+    async getRaceExtras(season, raceDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raceDate)) {
         return null;
       }
-      return {
-        sessionKey: session.sessionKey,
-        meetingKey: session.sessionKey,
-        sessionName: "Unknown",
-        sessionType: "unknown",
-        year: session.sessionKey > 0 ? session.sessionKey : 0,
-        status: "not_started",
-        action: "",
-      } as ProviderLiveSession;
-    },
 
-    subscribe(
-      sessionKey: number,
-      onUpdate: (s: import("@/domain").LiveSnapshot) => void,
-    ): () => void {
-      return liveClient.subscribe(sessionKey, onUpdate);
-    },
+      const key = `openf1:race-extras:v1:${season}:${raceDate}`;
+      if (cache) {
+        const hit = await cache.get(key);
+        if (hit.hit) {
+          return hit.value as RaceExtras | null;
+        }
+      }
 
-    replaySession(
-      sessionKey: number,
-      onUpdate: (s: import("@/domain").LiveSnapshot) => void,
-    ): () => void {
-      return liveClient.replaySession(sessionKey, onUpdate);
+      const extras = await loadExtras(season, raceDate);
+      if (cache && extras !== null) {
+        const ttl =
+          season < new Date(now()).getFullYear()
+            ? COMPLETED_SEASON_TTL_MS
+            : CURRENT_SEASON_TTL_MS;
+        await cache.set(key, extras, ttl);
+      }
+      return extras;
     },
   };
+}
+
+let defaultProvider: OpenF1ExtrasProvider | null = null;
+
+export function getOpenF1ExtrasProvider(): OpenF1ExtrasProvider {
+  defaultProvider ??= createOpenF1ExtrasProvider();
+  return defaultProvider;
 }

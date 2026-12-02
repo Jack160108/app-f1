@@ -1,340 +1,511 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { LiveSnapshot } from "@/domain";
 
-function useLiveSession() {
-  const [state, setState] = useState<{
-    session: {
-      sessionKey: number;
-      meetingKey: number;
-      sessionName: string;
-      sessionType: string;
-      year: number;
-      status: "not_started" | "in_progress" | "completed" | "cancelled";
-      action: string;
-    } | null;
-    isLive: boolean;
-    loading: boolean;
-    error: string | null;
-    lastUpdate: string | null;
-    positions: import("@/domain").Position[];
-    messages: string[];
-    flags: string[];
-    positionCount: number;
-  }>({
+import {
+  liveSessionSchema,
+  liveSnapshotSchema,
+  type LiveSession,
+  type LiveSnapshot,
+} from "@/domain";
+
+interface LivePageState {
+  session: LiveSession | null;
+  snapshot: LiveSnapshot | null;
+  loading: boolean;
+  connected: boolean;
+  error: string | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseSession(value: unknown): LiveSession | null {
+  const parsed = liveSessionSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+function parseSnapshot(value: unknown): LiveSnapshot | null {
+  const parsed = liveSnapshotSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+function useLiveFeed(): LivePageState {
+  const [state, setState] = useState<LivePageState>({
     session: null,
-    isLive: false,
+    snapshot: null,
     loading: true,
+    connected: false,
     error: null,
-    lastUpdate: null,
-    positions: [],
-    messages: [],
-    flags: [],
-    positionCount: 0,
   });
 
   useEffect(() => {
     let active = true;
+    let source: EventSource | null = null;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let retryCount = 0;
 
-    async function init() {
-      setState((prev) => ({ ...prev, loading: true, error: null }));
+    const clearRetry = (): void => {
+      if (retry) {
+        clearTimeout(retry);
+        retry = null;
+      }
+    };
+
+    const scheduleRetry = (): void => {
+      if (!active) {
+        return;
+      }
+      source?.close();
+      source = null;
+      setState((prev) => ({
+        ...prev,
+        connected: false,
+        error: "Connessione persa. Riconnessione in corso…",
+      }));
+      const delay = Math.min(30_000, 1000 * 2 ** retryCount);
+      retryCount += 1;
+      retry = setTimeout(() => {
+        retry = null;
+        void connect();
+      }, delay);
+    };
+
+    const connect = async (): Promise<void> => {
+      clearRetry();
+      setState((prev) => ({
+        ...prev,
+        loading: prev.snapshot === null,
+        error: null,
+      }));
 
       try {
-        const resp = await fetch("/api/live", {
-          headers: {
-            "User-Agent": "PITWALL/0.1.0",
-          },
-        });
-
-        if (!resp.ok) {
-          throw new Error("Network error");
+        const response = await fetch("/api/live", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const payload: unknown = await response.json();
+        if (!active) {
+          return;
         }
 
-        const data = await resp.json();
-
-        if (data.session && data.isLive) {
-          setState({
-            session: {
-              sessionKey: data.session.sessionKey,
-              meetingKey: data.session.meetingKey,
-              sessionName: data.session.sessionName,
-              sessionType: data.session.sessionType,
-              year: data.session.year,
-              status: "not_started",
-              action: "",
-            },
-            isLive: true,
-            loading: false,
-            error: null,
-            lastUpdate: new Date().toLocaleTimeString("it-IT"),
-            positions: [],
-            messages: [],
-            flags: [],
-            positionCount: 0,
-          });
-
-          const es = new EventSource("/api/live/stream");
-
-          es.onmessage = (event) => {
-            if (!active) return;
-            const msg = event.data as string;
-            try {
-              const snapshot: LiveSnapshot = JSON.parse(msg);
-              setState((prev) => ({
-                ...prev,
-                session: {
-                  sessionKey: snapshot.sessionKey,
-                  meetingKey: snapshot.meetingKey,
-                  sessionName: snapshot.sessionName,
-                  sessionType: snapshot.sessionType,
-                  year: snapshot.year,
-                  status:
-                    snapshot.sessionType === "unknown"
-                      ? "not_started" as const
-                      : snapshot.sessionType as "not_started" | "in_progress" | "completed" | "cancelled",
-                  action: "",
-                },
-                positions: snapshot.positions,
-                messages: snapshot.messages,
-                flags: snapshot.flags,
-                positionCount: snapshot.positionCount,
-                lastUpdate: new Date().toLocaleTimeString("it-IT"),
-              }));
-            } catch {
-              // ignore parse errors
-            }
-          };
-
-          es.onerror = () => {
-            if (!active) return;
-            es.close();
-            if (active) {
-              setState((prev) => ({ ...prev, error: "Connessione persa, riconnessione in corso..." }));
-              setTimeout(init, 3000);
-            }
-          };
-
-          return () => {
-            active = false;
-            es.close();
-          };
-        } else {
-          setState({
-            session: null,
-            isLive: false,
-            loading: false,
-            error: null,
-            lastUpdate: null,
-            positions: [],
-            messages: [],
-            flags: [],
-            positionCount: 0,
-          });
-        }
-      } catch (err) {
-        setState({
-          session: null,
-          isLive: false,
+        const session = parseSession(
+          isRecord(payload) ? payload.session : null,
+        );
+        setState((prev) => ({
+          ...prev,
+          session,
           loading: false,
-          error: err instanceof Error ? err.message : "Errore sconosciuto",
-          lastUpdate: null,
-          positions: [],
-          messages: [],
-          flags: [],
-          positionCount: 0,
-        });
-      }
-    }
+          error: null,
+        }));
 
-    init();
+        if (!session?.isLive) {
+          return;
+        }
+
+        source = new EventSource("/api/live/stream");
+
+        source.addEventListener("snapshot", (event) => {
+          if (!active) {
+            return;
+          }
+          const snapshot = parseSnapshot(
+            JSON.parse((event as MessageEvent<string>).data),
+          );
+          if (!snapshot) {
+            return;
+          }
+          retryCount = 0;
+          setState({
+            session: snapshot.session,
+            snapshot,
+            loading: false,
+            connected: true,
+            error: null,
+          });
+        });
+
+        source.addEventListener("error", (event) => {
+          if (!active) {
+            return;
+          }
+          if ((event as MessageEvent<unknown>).data !== undefined) {
+            return;
+          }
+          scheduleRetry();
+        });
+
+        source.onerror = () => {
+          if (!active) {
+            return;
+          }
+          scheduleRetry();
+        };
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+        setState((prev) => ({
+          ...prev,
+          loading: false,
+          connected: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Errore di connessione al live",
+        }));
+        scheduleRetry();
+      }
+    };
+
+    void connect();
 
     return () => {
       active = false;
+      clearRetry();
+      source?.close();
     };
   }, []);
 
   return state;
 }
 
+function formatTiming(timing: LivePositionTiming): string {
+  return timing?.time ?? "—";
+}
+
+type LivePositionTiming = { time: string } | null;
+
+function formatNumber(value: number | null, suffix = ""): string {
+  return value === null ? "—" : `${value}${suffix}`;
+}
+
+function statusLabel(status: LiveSession["status"]): string {
+  switch (status) {
+    case "in_progress":
+      return "In corso";
+    case "completed":
+      return "Conclusa";
+    case "cancelled":
+      return "Annullata";
+    default:
+      return "Non iniziata";
+  }
+}
+
+function statusClasses(status: LiveSession["status"]): string {
+  switch (status) {
+    case "in_progress":
+      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+    case "completed":
+      return "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+    case "cancelled":
+      return "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300";
+    default:
+      return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300";
+  }
+}
+
 export default function LivePage() {
-  const {
-    session,
-    isLive,
-    loading,
-    error,
-    lastUpdate,
-    positions,
-    messages,
-    flags,
-    positionCount,
-  } = useLiveSession();
+  const { session, snapshot, loading, connected, error } = useLiveFeed();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-16 text-center">
-        <span className="animate-spin inline-block h-6 w-6 border-2 border-current border-transparent rounded-full"></span>
-        <span className="ml-4 text-lg font-medium">Caricamento...</span>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-20">
+        <span className="mr-3 inline-block h-6 w-6 animate-spin rounded-full border-2 border-zinc-300 border-t-red-600" />
+        <span className="text-lg font-medium">Caricamento del live…</span>
       </div>
     );
   }
 
-  if (error) {
+  if (!session) {
     return (
-      <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 p-8">
-        <h1 className="text-2xl font-bold mb-4">Errore</h1>
-        <p className="text-zinc-600 mb-6">{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Riprova
-        </button>
-      </div>
-    );
-  }
-
-  if (!isLive || !session?.sessionKey) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-white p-8">
-        <div className="max-w-2xl mx-auto">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-white mb-6">
-            Nessuna sessione live
-          </h1>
-
-          <p className="text-zinc-600 mb-6">
-            Non ci sono sessioni live in questo momento. Dai un&lsquo;occhiata al
-            calendario delle prossime gare o alla stagione più recente.
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <p className="text-xs font-semibold tracking-[0.2em] text-red-600 uppercase dark:text-red-500">
+          Live
+        </p>
+        <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
+          Nessuna sessione live
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+          In questo momento non ci sono dati live disponibili. Puoi consultare
+          il calendario e i risultati della stagione più recente.
+        </p>
+        {error ? (
+          <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            {error}
           </p>
-
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div>
-              <h2 className="text-xl font-medium text-zinc-900 dark:text-white mb-4">Ultima gara</h2>
-              <p className="text-zinc-500">Nessuna gara recente disponibile</p>
-            </div>
-            <div>
-              <h2 className="text-xl font-medium text-zinc-900 dark:text-white mb-4">Prossimo evento</h2>
-              <p className="text-zinc-500">Nessun evento imminente programmato</p>
-            </div>
-          </div>
+        ) : null}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href="/"
+            className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          >
+            Vai al calendario
+          </Link>
         </div>
       </div>
     );
   }
+
+  const positions = snapshot?.positions ?? [];
+  const messages = snapshot?.messages ?? [];
+  const flags = snapshot?.flags ?? [];
+  const weather = snapshot?.weather ?? null;
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="bg-white dark:bg-zinc-800 rounded-xl p-6 mb-8 shadow-md">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
-                {session.sessionName}
-              </h1>
-              <p className="text-zinc-500 text-sm">
-                {session.sessionType} {session.year}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded text-xs">
-                {session.sessionType === "in_progress"
-                  ? "bg-green-100 text-green-800"
-                  : session.sessionType === "not_started"
-                    ? "bg-yellow-100 text-yellow-800"
-                    : "bg-gray-200 text-gray-700"}
-              </span>
-              {session.sessionType}
-            </div>
+    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold tracking-[0.2em] text-red-600 uppercase dark:text-red-500">
+              Live
+            </p>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(session.status)}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  connected
+                    ? "animate-pulse bg-emerald-500"
+                    : "bg-zinc-400 dark:bg-zinc-500"
+                }`}
+              />
+              {statusLabel(session.status)}
+            </span>
           </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <p className="text-zinc-500 text-sm mb-2">Ultimo aggiornamento</p>
-              <p className="text-zinc-600 font-medium">{lastUpdate}</p>
-            </div>
-            <div>
-              <p className="text-zinc-500 text-sm mb-2">Posizioni</p>
-              <p className="text-zinc-600 font-medium" id="position-count">
-                {positionCount} piloti
-              </p>
-            </div>
-          </div>
+          <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+            {session.meetingName}
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {session.sessionName} · {session.year}
+          </p>
         </div>
 
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-xl font-medium text-zinc-900 dark:text-white mb-4">
-              Posizioni attuali
-            </h2>
-            <div className="overflow-x-auto rounded-lg bg-white dark:bg-zinc-800 shadow-sm">
-              <table className="w-full min-w-max">
-                <thead>
-                  <tr className="border-b dark:border-zinc-700">
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "60px" }}>Pos.</th>
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "200px" }}>Pilota</th>
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "100px" }}>Team</th>
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "140px" }}>Giri</th>
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "140px" }}>Tempo/Gap</th>
-                    <th className="text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 sticky:left top-0 left-0 bg-white dark:bg-zinc-800 px-3 py-2" style={{ width: "80px" }}>Vel. giro</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {positions.map((pos) => (
-                    <tr key={pos.driverId} className="border-b dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800">
-                      <td className="text-center px-3 py-2 text-zinc-600 dark:text-zinc-400">{pos.position}</td>
-                      <td className="px-3 py-2 font-medium text-zinc-900 dark:text-white">
-                        {pos.driverId}
-                      </td>
-                      <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{pos.interval || "-"}</td>
-                      <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{pos.timeGap || "-"}</td>
-                      <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{pos.fastestLap ? "✓" : "-"}</td>
-                    </tr>
-                  )) || (
-                    <tr>
-                      <td colSpan={6} className="text-center py-8 text-zinc-500">
-                        Caricamento posizioni...
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-xl font-medium text-zinc-900 dark:text-white mb-4">
-              Messaggi direzione gara
-            </h2>
-            <div className="space-y-2 max-h-40 overflow-y-auto">
-              {messages.map((msg) => (
-                <p key={msg} className="text-zinc-600 text-sm">
-                  {msg}
-                </p>
-              )) || (
-                <p className="text-zinc-500 text-sm">Nessun messaggio</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-xl font-medium text-zinc-900 dark:text-white mb-4">
-              Bandiere
-            </h2>
-            <div className="grid grid-cols-2 gap-2">
-              {flags.map((flag) => (
-                <span
-                  key={flag}
-                  className="flex items-center justify-center px-3 py-1 rounded text-xs"
-                >
-                  {flag}
-                </span>
-              )) || (
-                <span className="text-zinc-500 text-sm">Nessuna bandiera</span>
-              )}
-            </div>
-          </div>
+        <div className="text-sm text-zinc-500 dark:text-zinc-400">
+          {snapshot ? (
+            <>
+              <p>
+                Ultimo aggiornamento:{" "}
+                <time dateTime={snapshot.lastUpdate}>
+                  {new Date(snapshot.lastUpdate).toLocaleTimeString("it-IT")}
+                </time>
+              </p>
+              <p className="mt-0.5">
+                {connected ? "Connesso" : "In attesa di aggiornamenti"}
+              </p>
+            </>
+          ) : (
+            <p>Sessione non in corso</p>
+          )}
         </div>
       </div>
+
+      {error ? (
+        <p
+          role="status"
+          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {!snapshot ? (
+        <div className="mt-8 rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+          <p>
+            La sessione non è attiva e non sono ancora disponibili dati live per
+            questo evento.
+          </p>
+          <Link
+            href={`/seasons/${session.year}`}
+            className="mt-4 inline-block rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          >
+            Vai al calendario {session.year}
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Giro" value={`${formatNumber(snapshot.currentLap)} / ${formatNumber(snapshot.totalLaps)}`} />
+            <Stat label="Tempo rimasto" value={snapshot.remaining ?? "—"} />
+            <Stat
+              label="Stato pista"
+              value={snapshot.trackStatus?.message ?? "—"}
+            />
+            <Stat
+              label="Meteo"
+              value={
+                weather?.airTemperature === null ||
+                weather?.airTemperature === undefined
+                  ? "—"
+                  : `${weather.airTemperature.toFixed(1)} °C`
+              }
+            />
+          </div>
+
+          <section className="mt-8">
+            <h2 className="text-lg font-bold tracking-tight">
+              Classifica live
+            </h2>
+            {positions.length === 0 ? (
+              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                Nessuna posizione disponibile.
+              </p>
+            ) : (
+              <div
+                className="mt-3 overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+                tabIndex={0}
+                role="region"
+                aria-label="Classifica live"
+              >
+                <table className="w-full min-w-[760px] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400">
+                      <th className="px-3 py-2.5">Pos</th>
+                      <th className="px-3 py-2.5">Pilota</th>
+                      <th className="px-3 py-2.5">Team</th>
+                      <th className="px-3 py-2.5">Giri</th>
+                      <th className="px-3 py-2.5">Gap</th>
+                      <th className="px-3 py-2.5">Intervallo</th>
+                      <th className="px-3 py-2.5">Ultimo giro</th>
+                      <th className="px-3 py-2.5">Miglior giro</th>
+                      <th className="px-3 py-2.5">Gomma</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {positions.map((position) => (
+                      <tr
+                        key={position.driverNumber}
+                        className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/60"
+                      >
+                        <td className="px-3 py-2 font-semibold tabular-nums">
+                          {position.position}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="h-4 w-1 rounded-full"
+                              style={{
+                                backgroundColor: position.teamColour
+                                  ? `#${position.teamColour}`
+                                  : "#71717a",
+                              }}
+                            />
+                            <span className="font-semibold">
+                              {position.code ?? position.driverNumber}
+                            </span>
+                            <span className="hidden text-zinc-500 sm:inline dark:text-zinc-400">
+                              {position.name}
+                            </span>
+                            {position.inPit ? (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-800 uppercase dark:bg-amber-950 dark:text-amber-300">
+                                Pit
+                              </span>
+                            ) : null}
+                            {position.retired ? (
+                              <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-red-800 uppercase dark:bg-red-950 dark:text-red-300">
+                                Rit
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">
+                          {position.team ?? "—"}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {formatNumber(position.laps)}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {position.gapToLeader ?? "—"}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {position.interval ?? "—"}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {formatTiming(position.lastLap)}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {formatTiming(position.bestLap)}
+                        </td>
+                        <td className="px-3 py-2">
+                          {position.tyre ?? "—"}
+                          {position.tyreAge !== null
+                            ? ` (${position.tyreAge})`
+                            : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            <section>
+              <h2 className="text-lg font-bold tracking-tight">
+                Direzione gara
+              </h2>
+              <div className="mt-3 max-h-80 space-y-2 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                {messages.length === 0 ? (
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                    Nessun messaggio.
+                  </p>
+                ) : (
+                  messages.map((message, index) => (
+                    <p
+                      key={`${message.utc ?? "message"}-${index}`}
+                      className="text-sm text-zinc-700 dark:text-zinc-300"
+                    >
+                      {message.lap !== null ? (
+                        <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                          G{message.lap}
+                        </span>
+                      ) : null}
+                      {message.message}
+                    </p>
+                  ))
+                )}
+              </div>
+            </section>
+
+            <section>
+              <h2 className="text-lg font-bold tracking-tight">Bandiere</h2>
+              <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                {flags.length === 0 ? (
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                    Nessuna bandiera attiva.
+                  </p>
+                ) : (
+                  flags.map((flag) => (
+                    <span
+                      key={flag}
+                      className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                    >
+                      {flag}
+                    </span>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+      <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-bold tabular-nums">{value}</p>
     </div>
   );
 }

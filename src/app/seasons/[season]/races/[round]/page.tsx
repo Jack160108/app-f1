@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { RaceExtras } from "@/components/race-extras";
 import { RaceTabs } from "@/components/race-tabs";
 import { formatCircuitLocation, formatRaceDate } from "@/lib/format";
 import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
@@ -81,6 +82,8 @@ export default async function RacePage({
       <div className="mt-8">
         <RaceTabs results={results} qualifying={qualifying} sprint={sprint} />
       </div>
+
+      <RaceExtras key={`${season}-${round}`} season={season} round={round} />
     </div>
   );
 }

@@ -3,10 +3,13 @@ import { join } from "node:path";
 import { createFileCache, type Cache } from "@/lib/cache";
 import { createHttpClient, type HttpClient } from "@/lib/http";
 
+import { getF1LiveProvider } from "./f1live/provider";
 import { createJolpicaClient } from "./jolpica/client";
 import { createJolpicaProvider } from "./jolpica/provider";
-import { createOpenF1Provider as createOpenF1HistoricalProvider } from "./openf1/provider";
+import { getOpenF1ExtrasProvider } from "./openf1/provider";
 import type { HistoricalProvider, LiveProvider } from "./types";
+
+export { getOpenF1ExtrasProvider };
 
 export * from "./types";
 
@@ -35,6 +38,6 @@ export function getHistoricalProvider(): HistoricalProvider {
   return defaultProvider;
 }
 
-export function getOpenF1Provider(): HistoricalProvider & LiveProvider {
-  return createOpenF1HistoricalProvider() as unknown as HistoricalProvider & LiveProvider;
+export function getLiveProvider(): LiveProvider {
+  return getF1LiveProvider();
 }

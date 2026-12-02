@@ -10,11 +10,11 @@
 
 | Campo                           | Valore                                              |
 | ------------------------------- | --------------------------------------------------- |
-| Mini-progetto corrente          | **MP15**                                            |
+| Mini-progetto corrente          | **MP14 live rework + extras OpenF1 (branch `feat/live-and-openf1-extras`)** |
 | Ultimo mini-progetto completato | MP14                                                |
-| Prossima azione concreta        | Verificare deployment su Vercel e annotare la scelta |
+| Prossima azione concreta        | Committare il branch e verificare il deploy Vercel con replay/live disattivato |
 | Blocchi / domande aperte        | nessuno                                             |
-| Ultimo commit                   | MP15: fix dev 404 from stale root app directory |
+| Ultimo commit                   | 2b9a81c MP15: fix dev 404 from stale root app directory (commit del branch in corso) |
 
 ---
 
@@ -320,13 +320,13 @@ Ogni MP dipende dai precedenti. Ogni MP ha una DoD verificabile.
 
 **DoD:** il flusso SSE emette aggiornamenti dal replay; test verdi; nessuna credenziale nei bundle client.
 
-#### MP14: UI live `[ ]`
+#### MP14: UI live `[x]`
 
-- [ ] Pagina `/live` con stato sessione (in corso / non attiva / prossima)
-- [ ] Tabella posizioni live con intervalli e ultimo giro
-- [ ] Feed messaggi direzione gara e bandiere
-- [ ] Riconnessione automatica, indicatore "ultimo aggiornamento", stato offline
-- [ ] Fallback: se nessuna sessione è live, mostra l'ultima gara e il prossimo evento
+- [x] Pagina `/live` con stato sessione (in corso / non attiva / prossima)
+- [x] Tabella posizioni live con intervalli e ultimo giro
+- [x] Feed messaggi direzione gara e bandiere
+- [x] Riconnessione automatica, indicatore "ultimo aggiornamento", stato offline
+- [x] Fallback: se nessuna sessione è live, mostra l'ultima gara e il prossimo evento
 
 **DoD:** con il replay attivo la pagina si aggiorna in tempo reale senza ricaricare; gestita la perdita di connessione.
 
@@ -377,6 +377,11 @@ Formato: `YYYY-MM-DD | MPx | Decisione | Motivo`
 | 2026-12-01 | MP7 | Giro più veloce evidenziato con riga viola e badge "GV"; detection da `fastestLap.rank === 1` oppure confronto dei tempi quando il rank manca (es. sprint) | Jolpica usa il rank quando disponibile ma lo omette negli sprint; molte stagioni storiche (es. 1950, 1994) non hanno affatto il dato, quindi il badge semplicemente non compare |
 | 2026-12-01 | MP7 | Stati Jolpica tradotti in italiano con fallback al valore originale; punti formattati con `Intl.NumberFormat("it-IT")` | L'UI è in italiano ma i dati upstream sono in inglese: i valori noti sono tradotti, quelli sconosciuti restano leggibili invece di sparire |
 | 2026-12-01 | MP7 | Parse condiviso di stagione/round in `src/lib/route-params.ts`; niente fetch del provider in `generateMetadata` (titolo `Gara {round} · Stagione {season}`) | Evita duplicazione tra le pagine e una chiamata al provider durante la generazione dei metadata; il nome della gara resta visibile nell'H1 |
+| 2026-12-02 | MP14 | Live gratuito basato su F1 live timing SignalR anonimo; OpenF1 live paid non usato | I topic pubblici coprono posizioni/giri/messaggi; `Position.z` e `CarData.z` richiedono F1 TV e restano esclusi |
+| 2026-12-02 | MP14 | Trasporto SignalR via SSE su `/signalrcore?id=<token>`; niente `/connect` | Il path `/connect` risponde 401 con Basic/Bearer dall'edge; il flusso `negotiate`+`?id=`+POST handshake/subscribe funziona senza credenziali |
+| 2026-12-02 | MP14 | Replay tramite `F1_LIVE_REPLAY_FILE` (snapshot JSON o JSONL) e `F1_LIVE_REPLAY_SESSION_FILE`, intervallo `F1_LIVE_REPLAY_INTERVAL_MS` | Permette di sviluppare e testare la UI senza weekend di gara e senza abbonamento; il fixture iniziale popola subito la griglia |
+| 2026-12-02 | MP14 | Extras OpenF1 lazy su `/api/seasons/[season]/races/[round]/extras`, con cache HTTP e in memoria | OpenF1 free limita a 3 req/s e 30 req/min: caricare 8 endpoint in SSR rallenterebbe ogni pagina; il caricamento on-demand con cache rende la prima visita ~10 s e le successive immediate |
+| 2026-12-02 | MP14 | Rimossi vecchio `openf1/live-client.ts` e provider OpenF1 con shape inventate; client riscritto su schemi reali (snake_case) e fixture 2024 Imola | Il codice precedente non corrispondeva all'API OpenF1 reale (driver annidato, EventSource inesistente) e avrebbe rotto il typecheck col nuovo dominio |
 
 ---
 
@@ -403,6 +408,7 @@ Aggiungi una riga **in fondo** a ogni sessione. Non modificare le righe passate.
 | 2026-12-01 | deepseek-v4.1-flash-free | MP14 | Implementata pagina `/live` con stato sessione, tabella posizioni live, feed messaggi direzione gara, bandiere, riconnessione automatica e fallback a stagione precedente; 161 test totali, build verde e typecheck passante. | - | - |
 | 2026-12-01 | deepseek-v4.1-flash-free | MP15 | Deploy su Vercel: configurato `vercel.json`, variabili d'ambiente `OPENF1_API_KEY` e `JOLPICA_BASE_URL`, build e test verdi, app online raggiungibile; live attivabile via variabile `ENABLE_LIVE=true` | Deployment completato, storico OK, live attivo via env |
 | 2026-12-02 | deepseek-v4.1-flash-free | MP15 | Fix 404 in dev: rimossa la cartella `app/` alla root (duplicato obsoleto che oscurava `src/app/`); ripristinato `await params` con `PageProps` nelle pagine stagione/classifica/gara; aggiunto `"use client"` a `/live` e tolto import server-only; corrette classi Tailwind `transition:hover:*`; typecheck, lint e 161 test verdi, tutte le route 200 in dev | Verificare deployment su Vercel e annotare la scelta | nessuno |
+| 2026-12-02 | deepseek-v4.1-flash-free | MP14 | Riscritto live su F1 SignalR anonimo (schemi Zod, mapper, client SSE, provider con replay), nuova UI `/live` con posizioni/gomme/messaggi/bandiere/riconnessione, API `/api/live` e stream SSE, extras OpenF1 (strategia, pit, meteo, race control, radio, sorpassi, ritiri) lazy con cache; fixture reali F1 Imola 2024 e OpenF1 9515; 14 test nuovi (175 totali), lint/typecheck/build verdi, replay e extras verificati in dev | Committare il branch, aggiornare il deploy Vercel e verificare in produzione; il primo caricamento extras richiede ~10 s per il rate limit OpenF1 | Nessuna sessione live reale disponibile ora; archivio statico F1 per-sessione risponde 401, quindi test solo via replay |
 
 ---
 
