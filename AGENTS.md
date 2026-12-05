@@ -14,7 +14,7 @@
 | Ultimo completato | MP10 Qualità/CI + MP9 Rifinitura Fase 1 (Lighthouse a11y 100 su 5 pagine) |
 | Prossima azione concreta | Committare le modifiche pendenti e verificare il deploy Vercel; poi decidere il prossimo MP (es. i18n multilingua o live reale) |
 | Blocchi / domande aperte | Modifiche non committate; OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); i18n predisposta ma solo `it` |
-| Ultimo commit | `1e3fbdf` docs: record OpenF1 extras fix |
+| Ultimo commit | `b6f438f` MP9/MP10: entity pages, i18n, accessibility, CI and E2E |
 
 ---
 
