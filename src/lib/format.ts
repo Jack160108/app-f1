@@ -1,7 +1,9 @@
-import type { Circuit, Driver } from "@/domain";
+import type { Circuit, Driver, RaceSessionKind } from "@/domain";
 
 let raceDateFormatter: Intl.DateTimeFormat | null = null;
 let pointsFormatter: Intl.NumberFormat | null = null;
+let timeFormatter: Intl.DateTimeFormat | null = null;
+let birthDateFormatter: Intl.DateTimeFormat | null = null;
 
 function getRaceDateFormatter(): Intl.DateTimeFormat {
   raceDateFormatter ??= new Intl.DateTimeFormat("it-IT", {
@@ -12,6 +14,25 @@ function getRaceDateFormatter(): Intl.DateTimeFormat {
     timeZone: "UTC",
   });
   return raceDateFormatter;
+}
+
+function getTimeFormatter(): Intl.DateTimeFormat {
+  timeFormatter ??= new Intl.DateTimeFormat("it-IT", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Rome",
+  });
+  return timeFormatter;
+}
+
+function getBirthDateFormatter(): Intl.DateTimeFormat {
+  birthDateFormatter ??= new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return birthDateFormatter;
 }
 
 function getPointsFormatter(): Intl.NumberFormat {
@@ -56,6 +77,43 @@ export function formatRaceDate(isoDate: string): string {
   }
 
   return getRaceDateFormatter().format(date);
+}
+
+export function formatBirthDate(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+
+  return getBirthDateFormatter().format(date);
+}
+
+const SESSION_KIND_LABELS: Record<RaceSessionKind, string> = {
+  practice: "Prove libere",
+  qualifying: "Qualifica",
+  sprint: "Sprint",
+  sprintQualifying: "Qualifica sprint",
+  sprintShootout: "Shootout sprint",
+};
+
+export function formatSessionKind(kind: RaceSessionKind): string {
+  return SESSION_KIND_LABELS[kind];
+}
+
+export function formatRaceTime(
+  date: string,
+  time: string | null | undefined,
+): string | null {
+  if (time === null || time === undefined || time === "") {
+    return null;
+  }
+
+  const parsed = new Date(`${date}T${time}`);
+  if (Number.isNaN(parsed.getTime())) {
+    return time.slice(0, 5);
+  }
+
+  return getTimeFormatter().format(parsed);
 }
 
 export function formatRaceStatus(status: string): string {

@@ -1,8 +1,12 @@
 import type {
+  ConstructorSeasonResult,
   ConstructorStanding,
+  DriverSeasonResult,
   DriverStanding,
+  LapTimeEntry,
   LiveSession,
   LiveSnapshot,
+  PitStop,
   QualifyingResult,
   Race,
   RaceResult,
@@ -19,11 +23,21 @@ export interface HistoricalProvider {
     round: number,
   ): Promise<QualifyingResult[]>;
   getSprintResults(season: number, round: number): Promise<SprintResult[]>;
+  getLapTimes(season: number, round: number): Promise<LapTimeEntry[]>;
+  getPitStops(season: number, round: number): Promise<PitStop[]>;
   getDriverStandings(season: number, round?: number): Promise<DriverStanding[]>;
   getConstructorStandings(
     season: number,
     round?: number,
   ): Promise<ConstructorStanding[]>;
+  getDriverSeasonResults(
+    driverId: string,
+    season: number,
+  ): Promise<DriverSeasonResult[]>;
+  getConstructorSeasonResults(
+    constructorId: string,
+    season: number,
+  ): Promise<ConstructorSeasonResult[]>;
 }
 
 export interface LiveProvider {

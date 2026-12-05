@@ -1,6 +1,7 @@
 import {
   constructorStandingSchema,
   driverStandingSchema,
+  pitStopSchema,
   qualifyingResultSchema,
   raceResultSchema,
   raceSchema,
@@ -90,12 +91,17 @@ export async function handleRace(
 export async function handleStandings(
   provider: HistoricalProvider,
   seasonParam: string,
+  roundParam?: string,
 ): Promise<Response> {
   try {
     const season = parseSeasonParam(seasonParam);
+    const round =
+      roundParam === undefined || roundParam === ""
+        ? undefined
+        : parseRoundParam(roundParam);
     const [drivers, constructors] = await Promise.all([
-      provider.getDriverStandings(season),
-      provider.getConstructorStandings(season),
+      provider.getDriverStandings(season, round),
+      provider.getConstructorStandings(season, round),
     ]);
 
     if (drivers.length === 0 && constructors.length === 0) {
@@ -111,6 +117,30 @@ export async function handleStandings(
         season,
         drivers: driverStandingSchema.array().parse(drivers),
         constructors: constructorStandingSchema.array().parse(constructors),
+      },
+      cacheControlForSeason(season),
+    );
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
+
+export async function handleRaceTiming(
+  provider: HistoricalProvider,
+  seasonParam: string,
+  roundParam: string,
+): Promise<Response> {
+  try {
+    const season = parseSeasonParam(seasonParam);
+    const round = parseRoundParam(roundParam);
+
+    const pitStops = await provider.getPitStops(season, round);
+
+    return jsonResponse(
+      {
+        season,
+        round,
+        pitStops: pitStopSchema.array().parse(pitStops),
       },
       cacheControlForSeason(season),
     );

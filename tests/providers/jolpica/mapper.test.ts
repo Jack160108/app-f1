@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import { qualifyingResultSchema, raceResultSchema } from "@/domain";
 import {
   JolpicaMappingError,
+  mapLapTimes,
+  mapPitStop,
   mapQualifyingResult,
   mapRace,
   mapRaceResult,
   mapSeason,
 } from "@/providers/jolpica/mapper";
 import type {
+  RawLapsResponse,
+  RawPitStopsResponse,
   RawQualifyingResponse,
   RawQualifyingResult,
   RawRace,
@@ -68,10 +72,23 @@ describe("Jolpica mapper", () => {
         name: "Bahrain International Circuit",
         locality: "Sakhir",
         country: "Bahrain",
+        latitude: 26.0325,
+        longitude: 50.5106,
       },
       date: "2023-03-05",
       time: "15:00:00Z",
+      url: "https://en.wikipedia.org/wiki/2023_Bahrain_Grand_Prix",
+      sessions: expect.arrayContaining([
+        expect.objectContaining({ kind: "qualifying", name: "Qualifying" }),
+      ]),
     });
+  });
+
+  it("maps car numbers and average speed of the fastest lap", () => {
+    const result = mapRaceResult(firstResult());
+
+    expect(result.number).toBe(1);
+    expect(result.fastestLap?.averageSpeed).toBeCloseTo(202.452, 3);
   });
 
   it("keeps disqualification text and zero points", () => {
@@ -149,6 +166,38 @@ describe("Jolpica mapper", () => {
     expect(() => mapQualifyingResult(firstQualifyingResult(), -1)).toThrow(
       JolpicaMappingError,
     );
+  });
+
+  it("maps lap times and pit stops", () => {
+    const lapsFixture = loadFixture(
+      "jolpica",
+      "laps-2021-12.json",
+    ) as RawLapsResponse;
+    const pitFixture = loadFixture(
+      "jolpica",
+      "pit-stops-2023-01.json",
+    ) as RawPitStopsResponse;
+    const rawLaps = lapsFixture.MRData.RaceTable.Races[0]?.Laps ?? [];
+    const rawPitStops = pitFixture.MRData.RaceTable.Races[0]?.PitStops ?? [];
+
+    const laps = rawLaps.flatMap(mapLapTimes);
+    const pitStops = rawPitStops.map(mapPitStop);
+
+    expect(laps).toHaveLength(20);
+    expect(laps[0]).toEqual({
+      lap: 1,
+      driverId: "max_verstappen",
+      position: 1,
+      time: "3:27.071",
+    });
+    expect(pitStops).toHaveLength(50);
+    expect(pitStops[0]).toEqual({
+      driverId: "gasly",
+      lap: 9,
+      stopNumber: 1,
+      time: "18:18:56",
+      durationSeconds: 25.885,
+    });
   });
 
   it("rejects invalid required numbers and dates", () => {

@@ -17,11 +17,13 @@ interface StandingsTab {
 interface StandingsTabsProps {
   drivers: readonly DriverStanding[];
   constructors: readonly ConstructorStanding[];
+  season: number;
 }
 
 export function StandingsTabs({
   drivers,
   constructors,
+  season,
 }: StandingsTabsProps) {
   const [activeTab, setActiveTab] = useState<StandingsTabId>("drivers");
 
@@ -58,54 +60,64 @@ export function StandingsTabs({
   }
 
   return (
-    <div className="mt-6">
-      <div
-        role="tablist"
-        aria-label="Classifica"
-        onKeyDown={handleKeyDown}
-        className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800"
-      >
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeTab;
+    <div>
+      <div className="overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Classifica"
+          onKeyDown={handleKeyDown}
+          className="border-line bg-surface flex w-fit gap-1 rounded-full border p-1 shadow-sm"
+        >
+          {tabs.map((tab) => {
+            const isActive = tab.id === activeTab;
 
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
-              id={`standings-tab-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`-mb-px rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
-                isActive
-                  ? "border-red-600 text-zinc-900 dark:text-white"
-                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`standings-panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                id={`standings-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`focus-visible:outline-accent shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm ${
+                  isActive
+                    ? "bg-ink text-canvas shadow-sm"
+                    : "text-muted hover:bg-surface-muted hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <div
           role="tabpanel"
+          id="standings-panel-drivers"
           aria-labelledby="standings-tab-drivers"
           tabIndex={0}
           hidden={activeTab !== "drivers"}
+          className="focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          <DriverStandingsTable drivers={drivers} />
+          <DriverStandingsTable drivers={drivers} season={season} />
         </div>
 
         <div
           role="tabpanel"
+          id="standings-panel-constructors"
           aria-labelledby="standings-tab-constructors"
           tabIndex={0}
           hidden={activeTab !== "constructors"}
+          className="focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          <ConstructorStandingsTable constructors={constructors} />
+          <ConstructorStandingsTable
+            constructors={constructors}
+            season={season}
+          />
         </div>
       </div>
     </div>

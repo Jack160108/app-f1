@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createFileCache, type Cache } from "@/lib/cache";
 import { createHttpClient, type HttpClient } from "@/lib/http";
 
+import { createE2EFixtureProvider } from "./e2e-fixture";
 import { getF1LiveProvider } from "./f1live/provider";
 import { createJolpicaClient } from "./jolpica/client";
 import { createJolpicaProvider } from "./jolpica/provider";
@@ -34,7 +35,11 @@ export function createHistoricalProvider(
 let defaultProvider: HistoricalProvider | null = null;
 
 export function getHistoricalProvider(): HistoricalProvider {
-  defaultProvider ??= createHistoricalProvider();
+  if (process.env.PITWALL_E2E_FIXTURES === "1") {
+    defaultProvider ??= createE2EFixtureProvider();
+  } else {
+    defaultProvider ??= createHistoricalProvider();
+  }
   return defaultProvider;
 }
 

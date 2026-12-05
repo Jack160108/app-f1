@@ -23,7 +23,7 @@ export function ThemeToggle() {
       onClick={handleToggle}
       aria-label="Cambia tema chiaro/scuro"
       title="Cambia tema"
-      className="inline-flex size-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
+      className="border-line text-muted hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-accent inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <MoonIcon className="size-4 dark:hidden" />
       <SunIcon className="hidden size-4 dark:block" />

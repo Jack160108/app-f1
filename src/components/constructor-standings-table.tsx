@@ -1,72 +1,103 @@
 "use client";
 
+import Link from "next/link";
+
 import type { ConstructorStanding } from "@/domain";
 import { formatPoints } from "@/lib/format";
 
-function formatPosition(position: number | null): string {
-  if (position === null) {
-    return "—";
-  }
-  return String(position);
-}
+import { StandingsPosition } from "./standings-position";
+import { TableEmptyState } from "./table-empty-state";
 
-export function ConstructorStandingsTable({ constructors }: { constructors: readonly ConstructorStanding[] }) {
+export function ConstructorStandingsTable({
+  constructors,
+  season,
+}: {
+  constructors: readonly ConstructorStanding[];
+  season: number;
+}) {
   if (constructors.length === 0) {
     return (
-      <div className="table-empty-state">
-        <p>Nessuna classifica costruttori per questa stagione.</p>
-      </div>
+      <TableEmptyState message="Nessuna classifica costruttori per questa stagione." />
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm text-zinc-900 dark:text-zinc-100">
-        <thead>
-          <tr className="border-b border-zinc-200 dark:border-zinc-800">
-            <th scope="col" className="text-left w-20 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Posizione
-            </th>
-            <th scope="col" className="text-left w-48 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Costruttore
-            </th>
-            <th scope="col" className="text-left w-16 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Punti
-            </th>
-            <th scope="col" className="text-left w-20 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Vittorie
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {constructors.map((standing) => (
-            <tr
-              key={standing.constructor.id}
-              className="border-b border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900"
-            >
-              <td className="py-3 px-4 font-medium" aria-sort="none">
-                {formatPosition(standing.position)}
-              </td>
-              <td className="py-3 px-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full" aria-hidden="true">
-                    {standing.constructor.name.slice(0, 2).toUpperCase()}
-                  </span>
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                    {standing.constructor.name}
-                  </span>
-                </div>
-              </td>
-              <td className="py-3 px-4 font-medium text-zinc-500 dark:text-zinc-400">
-                {formatPoints(standing.points)}
-              </td>
-              <td className="py-3 px-4 font-medium text-zinc-500 dark:text-zinc-400">
-                {standing.wins}
-              </td>
+    <>
+      <p className="text-subtle dark:text-subtle mb-2 text-xs md:hidden">
+        Scorri per vedere tutte le colonne.
+      </p>
+      <div
+        role="region"
+        aria-label="Classifica costruttori"
+        tabIndex={0}
+        className="border-line bg-surface focus-visible:outline-accent overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <table className="text-ink w-full min-w-[640px] text-left text-sm">
+          <caption className="sr-only">Classifica costruttori</caption>
+          <thead className="border-line bg-surface-muted text-subtle border-b text-[11px] tracking-[0.08em] uppercase">
+            <tr>
+              <th scope="col" className="w-20 px-4 py-3 font-semibold">
+                Pos.
+              </th>
+              <th scope="col" className="w-48 px-4 py-3 font-semibold">
+                Costruttore
+              </th>
+              <th scope="col" className="px-4 py-3 font-semibold">
+                Nazionalità
+              </th>
+              <th
+                scope="col"
+                className="w-16 px-4 py-3 text-right font-semibold"
+              >
+                Punti
+              </th>
+              <th
+                scope="col"
+                className="w-24 px-4 py-3 text-right font-semibold"
+              >
+                Vittorie
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {constructors.map((standing) => (
+              <tr
+                key={standing.constructor.id}
+                className="border-line hover:bg-surface-muted/70 border-b transition-colors last:border-b-0"
+              >
+                <td className="px-4 py-3">
+                  <StandingsPosition position={standing.position} />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="bg-surface-muted text-muted ring-line flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ring-1"
+                      aria-hidden="true"
+                    >
+                      {standing.constructor.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <Link
+                      href={`/seasons/${season}/constructors/${standing.constructor.id}`}
+                      className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      {standing.constructor.name}
+                    </Link>
+                  </div>
+                </td>
+                <td className="text-muted px-4 py-3">
+                  {standing.constructor.nationality ?? "—"}
+                </td>
+                <td className="text-ink px-4 py-3 text-right font-semibold tabular-nums dark:text-white">
+                  {formatPoints(standing.points)}
+                </td>
+                <td className="text-muted px-4 py-3 text-right tabular-nums">
+                  {standing.wins}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

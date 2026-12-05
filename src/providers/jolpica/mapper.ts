@@ -4,9 +4,12 @@ import type {
   Driver,
   DriverStanding,
   FastestLap,
+  LapTimeEntry,
+  PitStop,
   QualifyingResult,
   Race,
   RaceResult,
+  RaceSession,
   Season,
   Timing,
 } from "@/domain";
@@ -18,6 +21,8 @@ import type {
   RawDriver,
   RawDriverStanding,
   RawFastestLap,
+  RawLap,
+  RawPitStop,
   RawQualifyingResult,
   RawRace,
   RawResult,
@@ -101,6 +106,14 @@ function parseOptionalNonNegativeInteger(
   return parsed >= 0 ? parsed : null;
 }
 
+function parseOptionalNumber(value: string | undefined): number | null {
+  if (value === undefined || value.trim() === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function parseSeasonYear(value: string): number {
   const year = parseInteger(value, "season");
   if (year < 1950) {
@@ -140,17 +153,73 @@ function mapFastestLap(raw: RawFastestLap | undefined): FastestLap | null {
     rank: parseOptionalPositiveInteger(raw.rank),
     lap: parseOptionalPositiveInteger(raw.lap),
     time: mapTiming(raw.Time),
+    averageSpeed: parseOptionalNumber(raw.AverageSpeed?.speed),
   };
+}
+
+type RawRaceSessionField =
+  | "FirstPractice"
+  | "SecondPractice"
+  | "ThirdPractice"
+  | "Qualifying"
+  | "Sprint"
+  | "SprintQualifying"
+  | "SprintShootout";
+
+const RACE_SESSIONS: ReadonlyArray<{
+  field: RawRaceSessionField;
+  kind: RaceSession["kind"];
+  name: string;
+}> = [
+  { field: "FirstPractice", kind: "practice", name: "First Practice" },
+  { field: "SecondPractice", kind: "practice", name: "Second Practice" },
+  { field: "ThirdPractice", kind: "practice", name: "Third Practice" },
+  { field: "Qualifying", kind: "qualifying", name: "Qualifying" },
+  {
+    field: "SprintQualifying",
+    kind: "sprintQualifying",
+    name: "Sprint Qualifying",
+  },
+  {
+    field: "SprintShootout",
+    kind: "sprintShootout",
+    name: "Sprint Shootout",
+  },
+  { field: "Sprint", kind: "sprint", name: "Sprint" },
+];
+
+function mapSessions(raw: RawRace): RaceSession[] {
+  const sessions: RaceSession[] = [];
+  for (const definition of RACE_SESSIONS) {
+    const session = raw[definition.field];
+    if (session === undefined) {
+      continue;
+    }
+    if (!ISO_DATE_PATTERN.test(session.date)) {
+      throw new JolpicaMappingError(
+        `Invalid ${definition.field} date: "${session.date}"`,
+      );
+    }
+    sessions.push({
+      kind: definition.kind,
+      name: definition.name,
+      date: session.date,
+      time: emptyToNull(session.time),
+    });
+  }
+  return sessions;
 }
 
 function mapDriver(raw: RawDriver): Driver {
   return {
     id: raw.driverId,
+    number: parseOptionalPositiveInteger(raw.permanentNumber),
     code: raw.code !== undefined && raw.code.length === 3 ? raw.code : null,
     firstName: raw.givenName,
     lastName: raw.familyName,
     nationality: emptyToNull(raw.nationality),
     dateOfBirth: emptyToNull(raw.dateOfBirth),
+    url: emptyToNull(raw.url),
   };
 }
 
@@ -159,6 +228,7 @@ function mapConstructor(raw: RawConstructor): Constructor {
     id: raw.constructorId,
     name: raw.name,
     nationality: emptyToNull(raw.nationality),
+    url: emptyToNull(raw.url),
   };
 }
 
@@ -168,6 +238,9 @@ function mapCircuit(raw: RawCircuit): Race["circuit"] {
     name: raw.circuitName,
     locality: raw.Location.locality,
     country: raw.Location.country,
+    url: emptyToNull(raw.url),
+    latitude: parseOptionalNumber(raw.Location.lat),
+    longitude: parseOptionalNumber(raw.Location.long),
   };
 }
 
@@ -187,11 +260,14 @@ export function mapRace(raw: RawRace): Race {
     circuit: mapCircuit(raw.Circuit),
     date: raw.date,
     time: emptyToNull(raw.time),
+    url: emptyToNull(raw.url),
+    sessions: mapSessions(raw),
   };
 }
 
 export function mapRaceResult(raw: RawResult): RaceResult {
   return {
+    number: parseOptionalPositiveInteger(raw.number),
     position: parsePositiveInteger(raw.position, "position"),
     positionText: raw.positionText,
     driver: mapDriver(raw.Driver),
@@ -216,6 +292,7 @@ export function mapQualifyingResult(
   }
 
   return {
+    number: parseOptionalPositiveInteger(raw.number),
     position: parseOptionalPositiveInteger(raw.position) ?? index + 1,
     driver: mapDriver(raw.Driver),
     constructor: mapConstructor(raw.Constructor),
@@ -249,5 +326,35 @@ export function mapConstructorStanding(
     points: parseNonNegativeNumber(raw.points, "points"),
     wins: parseNonNegativeInteger(raw.wins, "wins"),
     constructor: mapConstructor(raw.Constructor),
+  };
+}
+
+export function mapLapTimes(raw: RawLap): LapTimeEntry[] {
+  const lap = parsePositiveInteger(raw.number, "lap");
+  const entries: LapTimeEntry[] = [];
+
+  for (const timing of raw.Timings) {
+    const time = emptyToNull(timing.time);
+    if (time === null) {
+      continue;
+    }
+    entries.push({
+      lap,
+      driverId: timing.driverId,
+      position: parseOptionalPositiveInteger(timing.position),
+      time,
+    });
+  }
+
+  return entries;
+}
+
+export function mapPitStop(raw: RawPitStop): PitStop {
+  return {
+    driverId: raw.driverId,
+    lap: parsePositiveInteger(raw.lap, "lap"),
+    stopNumber: parseOptionalPositiveInteger(raw.stop),
+    time: emptyToNull(raw.time),
+    durationSeconds: parseOptionalNumber(raw.duration),
   };
 }

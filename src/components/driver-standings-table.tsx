@@ -1,85 +1,142 @@
 "use client";
 
-import { formatPoints, formatDriverName } from "@/lib/format";
-import type { DriverStanding } from "@/domain";
+import Link from "next/link";
 
-function formatPosition(position: number | null): string {
-  if (position === null) {
-    return "—";
+import type { Driver, DriverStanding } from "@/domain";
+import { formatBirthDate, formatDriverName, formatPoints } from "@/lib/format";
+
+import { StandingsPosition } from "./standings-position";
+import { TableEmptyState } from "./table-empty-state";
+
+function driverMonogram(driver: Driver): string {
+  if (driver.code !== null && driver.code !== undefined) {
+    return driver.code;
   }
-  return String(position);
+  return `${driver.firstName.slice(0, 1)}${driver.lastName.slice(0, 1)}`.toUpperCase();
 }
 
-export function DriverStandingsTable({ drivers }: { drivers: readonly DriverStanding[] }) {
+export function DriverStandingsTable({
+  drivers,
+  season,
+}: {
+  drivers: readonly DriverStanding[];
+  season: number;
+}) {
   if (drivers.length === 0) {
     return (
-      <div className="table-empty-state">
-        <p>Nessun dato disponibile per questa stagione.</p>
-      </div>
+      <TableEmptyState message="Nessun dato disponibile per questa stagione." />
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm text-zinc-900 dark:text-zinc-100">
-        <thead>
-          <tr className="border-b border-zinc-200 dark:border-zinc-800">
-            <th scope="col" className="text-left w-20 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Posizione
-            </th>
-            <th scope="col" className="text-left w-40 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Pilota
-            </th>
-            <th scope="col" className="text-left w-24 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Team
-            </th>
-            <th scope="col" className="text-left w-16 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Punti
-            </th>
-            <th scope="col" className="text-left w-24 py-3 px-4 font-semibold text-zinc-500 dark:text-zinc-400">
-              Vittorie
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {drivers.map((standing) => (
-            <tr
-              key={standing.driver.id}
-              className="border-b border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900"
-            >
-              <td className="py-3 px-4 font-medium" aria-sort="none">
-                {formatPosition(standing.position)}
-              </td>
-              <td className="py-3 px-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-xs font-bold" aria-hidden="true">
-                    {standing.driver.code ?? standing.driver.firstName.slice(0, 1)}
-                  </span>
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                    {formatDriverName(standing.driver)}
-                  </span>
-                </div>
-              </td>
-              <td className="py-3 px-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full" aria-hidden="true">
-                    {standing.constructor.name.slice(0, 2).toUpperCase()}
-                  </span>
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                    {standing.constructor.name}
-                  </span>
-                </div>
-              </td>
-              <td className="py-3 px-4 font-medium text-zinc-500 dark:text-zinc-400">
-                {formatPoints(standing.points)}
-              </td>
-              <td className="py-3 px-4 font-medium text-zinc-500 dark:text-zinc-400">
-                {standing.wins}
-              </td>
+    <>
+      <p className="text-subtle dark:text-subtle mb-2 text-xs md:hidden">
+        Scorri per vedere tutte le colonne.
+      </p>
+      <div
+        role="region"
+        aria-label="Classifica piloti"
+        tabIndex={0}
+        className="border-line bg-surface focus-visible:outline-accent overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <table className="text-ink w-full min-w-[720px] text-left text-sm">
+          <caption className="sr-only">Classifica piloti</caption>
+          <thead className="border-line bg-surface-muted text-subtle border-b text-[11px] tracking-[0.08em] uppercase">
+            <tr>
+              <th scope="col" className="w-20 px-4 py-3 font-semibold">
+                Pos.
+              </th>
+              <th scope="col" className="w-52 px-4 py-3 font-semibold">
+                Pilota
+              </th>
+              <th scope="col" className="px-4 py-3 font-semibold">
+                Team
+              </th>
+              <th scope="col" className="px-4 py-3 font-semibold">
+                Nazionalità
+              </th>
+              <th
+                scope="col"
+                className="w-16 px-4 py-3 text-right font-semibold"
+              >
+                Punti
+              </th>
+              <th
+                scope="col"
+                className="w-24 px-4 py-3 text-right font-semibold"
+              >
+                Vittorie
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {drivers.map((standing) => {
+              const team = standing.constructors
+                .map((constructor) => constructor.name)
+                .join(", ");
+              const firstConstructor = standing.constructors[0];
+
+              return (
+                <tr
+                  key={standing.driver.id}
+                  className="border-line hover:bg-surface-muted/70 border-b transition-colors last:border-b-0"
+                >
+                  <td className="px-4 py-3">
+                    <StandingsPosition position={standing.position} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="bg-surface-muted text-muted ring-line flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ring-1"
+                        aria-hidden="true"
+                      >
+                        {driverMonogram(standing.driver)}
+                      </span>
+                      <Link
+                        href={`/seasons/${season}/drivers/${standing.driver.id}`}
+                        className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        {formatDriverName(standing.driver)}
+                      </Link>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {firstConstructor !== undefined ? (
+                      <Link
+                        href={`/seasons/${season}/constructors/${firstConstructor.id}`}
+                        className="text-muted hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        {team === "" ? "—" : team}
+                      </Link>
+                    ) : (
+                      <span className="text-muted whitespace-nowrap">
+                        {team === "" ? "—" : team}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-muted block">
+                      {standing.driver.nationality ?? "—"}
+                    </span>
+                    {standing.driver.dateOfBirth !== null &&
+                    standing.driver.dateOfBirth !== undefined ? (
+                      <span className="text-subtle mt-0.5 block text-xs">
+                        Nato il {formatBirthDate(standing.driver.dateOfBirth)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="text-ink px-4 py-3 text-right font-semibold tabular-nums dark:text-white">
+                    {formatPoints(standing.points)}
+                  </td>
+                  <td className="text-muted px-4 py-3 text-right tabular-nums">
+                    {standing.wins}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

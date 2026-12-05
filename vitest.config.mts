@@ -12,5 +12,21 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
+    coverage: {
+      provider: "v8",
+      include: ["src/domain/**/*.ts", "src/providers/**/*.ts"],
+      exclude: [
+        "src/providers/e2e-fixture.ts",
+        "src/providers/f1live/client.ts",
+        "src/providers/f1live/provider.ts",
+      ],
+      reporter: ["text", "html"],
+      thresholds: {
+        statements: 80,
+        branches: 70,
+        functions: 80,
+        lines: 80,
+      },
+    },
   },
 });

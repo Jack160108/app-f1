@@ -21,6 +21,7 @@ export const liveSessionSchema = z.object({
   status: liveSessionStatusSchema,
   action: z.string().optional(),
   isLive: z.boolean(),
+  circuitShortName: z.string().nullable().default(null),
 });
 
 export type LiveSession = z.infer<typeof liveSessionSchema>;

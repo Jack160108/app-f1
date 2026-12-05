@@ -12,6 +12,29 @@ const timingValueSchema = z
 
 export type RawTimingValue = z.infer<typeof timingValueSchema>;
 
+const sectorTimingSchema = z
+  .object({
+    Value: z.string().optional(),
+    PreviousValue: z.string().optional(),
+    Status: z.number().optional(),
+    Segments: z
+      .array(
+        z.object({
+          Status: z.number().optional(),
+        }).passthrough(),
+      )
+      .optional(),
+  })
+  .passthrough();
+
+export type RawSectorTiming = z.infer<typeof sectorTimingSchema>;
+
+const sectorsSchema = z
+  .union([z.array(sectorTimingSchema), z.record(z.string(), sectorTimingSchema)])
+  .optional();
+
+export type RawSectors = z.infer<typeof sectorsSchema>;
+
 const timingLineSchema = z
   .object({
     RacingNumber: z.string().optional(),
@@ -33,6 +56,7 @@ const timingLineSchema = z
     PitOut: z.boolean().optional(),
     Retired: z.boolean().optional(),
     Stopped: z.boolean().optional(),
+    Sectors: sectorsSchema,
   })
   .passthrough();
 
@@ -65,10 +89,7 @@ const timingAppLineSchema = z
     Line: z.number().optional(),
     GridPos: z.string().optional(),
     Stints: z
-      .union([
-        z.array(stintSchema),
-        z.record(z.string(), stintSchema),
-      ])
+      .union([z.array(stintSchema), z.record(z.string(), stintSchema)])
       .optional(),
   })
   .passthrough();
@@ -219,6 +240,31 @@ export type RawRaceControlMessages = z.infer<
   typeof rawRaceControlMessagesSchema
 >;
 
+const topThreeLineSchema = z
+  .object({
+    Position: z.string().optional(),
+    ShowPosition: z.boolean().optional(),
+    RacingNumber: z.string().optional(),
+    Tla: z.string().optional(),
+    BroadcastName: z.string().optional(),
+    FullName: z.string().optional(),
+    Team: z.string().optional(),
+    TeamColour: z.string().optional(),
+    LapTime: z.string().optional(),
+    DiffToLeader: z.string().optional(),
+    OverallFastest: z.boolean().optional(),
+  })
+  .passthrough();
+
+export const rawTopThreeSchema = z
+  .object({
+    Withheld: z.boolean().optional(),
+    Lines: z.array(topThreeLineSchema).optional(),
+  })
+  .passthrough();
+
+export type RawTopThree = z.infer<typeof rawTopThreeSchema>;
+
 export const rawHeartbeatSchema = z
   .object({
     Utc: z.string().optional(),
@@ -244,6 +290,7 @@ export const legacyFeedMessageSchema = z
 export interface FeedMessage {
   topic: string;
   data: unknown;
+  timestamp: string | null;
 }
 
 export function parseFeedMessage(value: unknown): FeedMessage | null {
@@ -253,14 +300,18 @@ export function parseFeedMessage(value: unknown): FeedMessage | null {
     signalr.data.type === 1 &&
     signalr.data.target === "feed"
   ) {
-    const [topic, data] = signalr.data.arguments ?? [];
-    return typeof topic === "string" ? { topic, data } : null;
+    const [topic, data, timestamp] = signalr.data.arguments ?? [];
+    return typeof topic === "string"
+      ? { topic, data, timestamp: typeof timestamp === "string" ? timestamp : null }
+      : null;
   }
 
   const legacy = legacyFeedMessageSchema.safeParse(value);
   if (legacy.success) {
-    const [topic, data] = legacy.data.A;
-    return typeof topic === "string" ? { topic, data } : null;
+    const [topic, data, timestamp] = legacy.data.A;
+    return typeof topic === "string"
+      ? { topic, data, timestamp: typeof timestamp === "string" ? timestamp : null }
+      : null;
   }
 
   return null;

@@ -3,16 +3,19 @@ import { z } from "zod";
 import { constructorSchema } from "./constructor";
 import { pointsSchema, timingSchema } from "./common";
 import { driverSchema } from "./driver";
+import { raceSchema } from "./race";
 
 export const fastestLapSchema = z.object({
   rank: z.number().int().positive().nullable(),
   lap: z.number().int().positive().nullable(),
   time: timingSchema.nullable(),
+  averageSpeed: z.number().finite().nonnegative().nullable().optional(),
 });
 
 export type FastestLap = z.infer<typeof fastestLapSchema>;
 
 export const raceResultSchema = z.object({
+  number: z.number().int().positive().nullable().optional(),
   position: z.number().int().positive().nullable(),
   positionText: z.string().min(1),
   driver: driverSchema,
@@ -31,7 +34,24 @@ export const sprintResultSchema = raceResultSchema;
 
 export type SprintResult = z.infer<typeof sprintResultSchema>;
 
+export const driverSeasonResultSchema = z.object({
+  race: raceSchema,
+  result: raceResultSchema,
+});
+
+export type DriverSeasonResult = z.infer<typeof driverSeasonResultSchema>;
+
+export const constructorSeasonResultSchema = z.object({
+  race: raceSchema,
+  results: z.array(raceResultSchema),
+});
+
+export type ConstructorSeasonResult = z.infer<
+  typeof constructorSeasonResultSchema
+>;
+
 export const qualifyingResultSchema = z.object({
+  number: z.number().int().positive().nullable().optional(),
   position: z.number().int().positive(),
   driver: driverSchema,
   constructor: constructorSchema,

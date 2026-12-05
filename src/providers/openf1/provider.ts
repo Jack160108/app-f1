@@ -3,8 +3,11 @@ import { createMemoryCache, type Cache } from "@/lib/cache";
 import { createOpenF1Client, type OpenF1Client } from "./client";
 import {
   mapDriver,
+  mapInterval,
+  mapLap,
   mapOvertake,
   mapPitStop,
+  mapPosition,
   mapRaceControl,
   mapSession,
   mapSessionResult,
@@ -102,6 +105,9 @@ export function createOpenF1ExtrasProvider(
       teamRadio,
       results,
       overtakes,
+      laps,
+      intervals,
+      positions,
     ] = await Promise.all([
       client.getDrivers(sessionKey),
       client.getStints(sessionKey),
@@ -111,13 +117,16 @@ export function createOpenF1ExtrasProvider(
       client.getTeamRadio(sessionKey),
       client.getSessionResult(sessionKey),
       client.getOvertakes(sessionKey),
+      client.getLaps(sessionKey),
+      client.getIntervals(sessionKey),
+      client.getPositions(sessionKey),
     ]);
 
     return {
       session: mapSession(rawSession),
-      drivers: drivers.map(mapDriver).sort(
-        (left, right) => left.driverNumber - right.driverNumber,
-      ),
+      drivers: drivers
+        .map(mapDriver)
+        .sort((left, right) => left.driverNumber - right.driverNumber),
       stints: stints
         .map(mapStint)
         .sort(
@@ -140,22 +149,33 @@ export function createOpenF1ExtrasProvider(
       teamRadio: teamRadio
         .map(mapTeamRadio)
         .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
-      results: results
-        .map(mapSessionResult)
-        .sort((left, right) => {
-          if (left.position === null && right.position === null) {
-            return left.driverNumber - right.driverNumber;
-          }
-          if (left.position === null) {
-            return 1;
-          }
-          if (right.position === null) {
-            return -1;
-          }
-          return left.position - right.position;
-        }),
+      results: results.map(mapSessionResult).sort((left, right) => {
+        if (left.position === null && right.position === null) {
+          return left.driverNumber - right.driverNumber;
+        }
+        if (left.position === null) {
+          return 1;
+        }
+        if (right.position === null) {
+          return -1;
+        }
+        return left.position - right.position;
+      }),
       overtakes: overtakes
         .map(mapOvertake)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+      laps: laps
+        .map(mapLap)
+        .sort(
+          (left, right) =>
+            left.driverNumber - right.driverNumber ||
+            left.lapNumber - right.lapNumber,
+        ),
+      intervals: intervals
+        .map(mapInterval)
+        .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
+      positions: positions
+        .map(mapPosition)
         .sort((left, right) => Date.parse(left.date) - Date.parse(right.date)),
     };
   }

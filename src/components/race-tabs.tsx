@@ -1,18 +1,12 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 
 import type { QualifyingResult, RaceResult, SprintResult } from "@/domain";
 
 import { QualifyingResultsTable } from "./qualifying-results-table";
 import { RaceResultsTable } from "./race-results-table";
-
-type RaceTabId = "race" | "qualifying" | "sprint";
-
-interface RaceTab {
-  id: RaceTabId;
-  label: string;
-}
+import { SectionHeading } from "./ui/section-heading";
 
 interface RaceTabsProps {
   results: readonly RaceResult[];
@@ -20,81 +14,79 @@ interface RaceTabsProps {
   sprint: readonly SprintResult[];
 }
 
+type TabId = "race" | "qualifying" | "sprint";
+
 export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
-  const [activeTab, setActiveTab] = useState<RaceTabId>("race");
-  const tabs: RaceTab[] = [
+  const tabs: { id: TabId; label: string }[] = [
     { id: "race", label: "Gara" },
     { id: "qualifying", label: "Qualifica" },
     ...(sprint.length > 0 ? [{ id: "sprint" as const, label: "Sprint" }] : []),
   ];
+  const [activeTab, setActiveTab] = useState<TabId>("race");
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = tabs.findIndex((tab) => tab.id === activeTab);
-    let nextIndex: number;
-
-    switch (event.key) {
-      case "ArrowRight":
-        nextIndex = (currentIndex + 1) % tabs.length;
-        break;
-      case "ArrowLeft":
-        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        break;
-      case "Home":
-        nextIndex = 0;
-        break;
-      case "End":
-        nextIndex = tabs.length - 1;
-        break;
-      default:
-        return;
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return;
     }
 
     event.preventDefault();
+    const currentIndex = tabs.findIndex((tab) => tab.id === activeTab);
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
     const nextTab = tabs[nextIndex];
+
     setActiveTab(nextTab.id);
     document.getElementById(`results-tab-${nextTab.id}`)?.focus();
   }
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label="Risultati della gara"
-        onKeyDown={handleKeyDown}
-        className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800"
-      >
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeTab;
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <SectionHeading
+          eyebrow="Gara"
+          title="Risultati"
+          description="Gara, qualifica e sprint quando disponibili."
+        />
+        <div
+          role="tablist"
+          aria-label="Risultati della gara"
+          onKeyDown={handleKeyDown}
+          className="border-line bg-surface flex shrink-0 gap-1 overflow-x-auto rounded-full border p-1 shadow-sm"
+        >
+          {tabs.map((tab) => {
+            const isActive = tab.id === activeTab;
 
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`results-tab-${tab.id}`}
-              aria-selected={isActive}
-              aria-controls={`results-panel-${tab.id}`}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
-              className={`-mb-px rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
-                isActive
-                  ? "border-red-600 text-zinc-900 dark:text-white"
-                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`results-tab-${tab.id}`}
+                aria-selected={isActive}
+                aria-controls={`results-panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                className={`focus-visible:outline-accent shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm ${
+                  isActive
+                    ? "bg-ink text-canvas shadow-sm"
+                    : "text-muted hover:bg-surface-muted hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <div
           role="tabpanel"
           id="results-panel-race"
           aria-labelledby="results-tab-race"
           tabIndex={0}
           hidden={activeTab !== "race"}
+          className="focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           <RaceResultsTable
             results={results}
@@ -109,6 +101,7 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
           aria-labelledby="results-tab-qualifying"
           tabIndex={0}
           hidden={activeTab !== "qualifying"}
+          className="focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           <QualifyingResultsTable results={qualifying} />
         </div>
@@ -120,6 +113,7 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
             aria-labelledby="results-tab-sprint"
             tabIndex={0}
             hidden={activeTab !== "sprint"}
+            className="focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             <RaceResultsTable
               results={sprint}

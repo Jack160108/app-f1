@@ -9,29 +9,46 @@ import { sortSeasonsDescending } from "@/lib/seasons";
 interface SeasonSelectorProps {
   seasons: readonly Season[];
   currentSeason: number;
+  target?: "calendar" | "standings" | "driver" | "constructor";
+  entityId?: string;
 }
 
 export function SeasonSelector({
   seasons,
   currentSeason,
+  target = "calendar",
+  entityId,
 }: SeasonSelectorProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const options = sortSeasonsDescending(seasons);
+
+  function buildHref(season: number): string {
+    if (target === "standings") {
+      return `/seasons/${season}/standings`;
+    }
+    if (target === "driver" && entityId !== undefined) {
+      return `/seasons/${season}/drivers/${entityId}`;
+    }
+    if (target === "constructor" && entityId !== undefined) {
+      return `/seasons/${season}/constructors/${entityId}`;
+    }
+    return `/seasons/${season}`;
+  }
 
   function handleChange(event: ChangeEvent<HTMLSelectElement>) {
     const season = Number(event.target.value);
     if (!Number.isInteger(season)) {
       return;
     }
-    startTransition(() => router.push(`/seasons/${season}`));
+    startTransition(() => router.push(buildHref(season)));
   }
 
   return (
     <div className="flex items-center gap-3">
       <label
         htmlFor="season-select"
-        className="text-xs font-semibold tracking-[0.16em] text-zinc-500 uppercase dark:text-zinc-400"
+        className="text-muted text-xs font-semibold tracking-[0.16em] uppercase"
       >
         Stagione
       </label>
@@ -42,7 +59,7 @@ export function SeasonSelector({
           value={currentSeason}
           onChange={handleChange}
           disabled={isPending}
-          className="w-28 appearance-none rounded-lg border border-zinc-300 bg-white py-2 pr-9 pl-3 text-sm font-semibold text-zinc-900 transition focus-visible:border-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+          className="border-line bg-surface text-ink hover:border-line-strong focus-visible:border-accent focus-visible:outline-accent w-28 appearance-none rounded-lg border py-2 pr-9 pl-3 text-sm font-semibold shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
         >
           {options.map((season) => (
             <option key={season.year} value={season.year}>
@@ -50,7 +67,7 @@ export function SeasonSelector({
             </option>
           ))}
         </select>
-        <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-400" />
+        <ChevronDownIcon className="text-subtle pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
       </div>
       <span role="status" aria-live="polite" className="sr-only">
         {isPending ? "Caricamento della stagione" : ""}

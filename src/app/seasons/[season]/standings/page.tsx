@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { RoundSelector } from "@/components/round-selector";
+import { SeasonNav } from "@/components/season-nav";
+import { SeasonSelector } from "@/components/season-selector";
 import { StandingsTabs } from "@/components/standings-tabs";
-import { parseSeasonValue } from "@/lib/route-params";
+import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
 
 export async function generateMetadata({
@@ -22,8 +24,10 @@ export async function generateMetadata({
 
 export default async function StandingsPage({
   params,
+  searchParams,
 }: PageProps<"/seasons/[season]/standings">) {
   const { season: seasonParam } = await params;
+  const query = await searchParams;
   const season = parseSeasonValue(seasonParam);
 
   if (season === null) {
@@ -33,9 +37,21 @@ export default async function StandingsPage({
   await connection();
 
   const provider = getHistoricalProvider();
+  const [seasons, schedule] = await Promise.all([
+    provider.getSeasons(),
+    provider.getSchedule(season),
+  ]);
+  const requestedRound = parseRoundValue(
+    Array.isArray(query.round) ? query.round[0] : (query.round ?? ""),
+  );
+  const selectedRound =
+    requestedRound !== null &&
+    schedule.some((race) => race.round === requestedRound)
+      ? requestedRound
+      : null;
   const [drivers, constructors] = await Promise.all([
-    provider.getDriverStandings(season),
-    provider.getConstructorStandings(season),
+    provider.getDriverStandings(season, selectedRound ?? undefined),
+    provider.getConstructorStandings(season, selectedRound ?? undefined),
   ]);
 
   if (drivers.length === 0 && constructors.length === 0) {
@@ -43,57 +59,50 @@ export default async function StandingsPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-      <nav
-        aria-label="Percorso"
-        className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"
-      >
-        <Link
-          href={`/seasons/${season}`}
-          className="inline-flex items-center gap-1 rounded-md font-medium text-zinc-600 transition hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-zinc-300 dark:hover:text-red-400"
-        >
-          <ChevronLeftIcon />
-          Stagione {season}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span>Classifica</span>
-      </nav>
+    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-accent text-[11px] font-semibold tracking-[0.2em] uppercase">
+            Formula 1
+          </p>
+          <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+            Classifica piloti e costruttori
+          </h1>
+          <p className="text-muted mt-2 text-sm">
+            {selectedRound === null
+              ? `Risultati della stagione ${season}`
+              : `Classifica dopo il round ${selectedRound} della stagione ${season}`}
+          </p>
+        </div>
 
-      <header className="mt-5">
-        <p className="text-xs font-semibold tracking-[0.2em] text-red-600 uppercase dark:text-red-500">
-          {season}
-        </p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
-          Classifica piloti e costruttori
-        </h1>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          Risultati della stagione {season}
-        </p>
+        <SeasonSelector
+          seasons={seasons}
+          currentSeason={season}
+          target="standings"
+        />
       </header>
 
-      <div className="mt-8">
+      <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <SeasonNav season={season} />
+        {schedule.length > 0 ? (
+          <RoundSelector
+            season={season}
+            rounds={schedule.map((race) => ({
+              round: race.round,
+              name: race.name,
+            }))}
+            currentRound={selectedRound}
+          />
+        ) : null}
+      </div>
+
+      <div className="mt-6">
         <StandingsTabs
           drivers={drivers}
           constructors={constructors}
+          season={season}
         />
       </div>
     </div>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4"
-    >
-      <path d="m15 18-6-6 6-6" />
-    </svg>
   );
 }

@@ -15,12 +15,10 @@ export const F1_LIVE_TOPICS = [
   "TimingData",
   "TimingAppData",
   "LapCount",
-  "LapSeries",
   "DriverList",
   "RaceControlMessages",
   "TrackStatus",
   "WeatherData",
-  "WeatherForecast",
   "ExtrapolatedClock",
   "TopThree",
 ] as const;
@@ -43,7 +41,7 @@ export interface F1LiveClientOptions {
 export interface F1LiveClient {
   getSessionInfo(): Promise<RawSessionInfo | null>;
   connect(handlers: {
-    onTopic: (topic: string, data: unknown) => void;
+    onTopic: (topic: string, data: unknown, timestamp: string | null) => void;
     onStatus?: (status: "connecting" | "connected" | "disconnected") => void;
   }): () => void;
 }
@@ -153,7 +151,7 @@ export function createF1LiveClient(
   }
 
   function connect(handlers: {
-    onTopic: (topic: string, data: unknown) => void;
+    onTopic: (topic: string, data: unknown, timestamp: string | null) => void;
     onStatus?: (status: "connecting" | "connected" | "disconnected") => void;
   }): () => void {
     let stopped = false;
@@ -285,9 +283,13 @@ export function createF1LiveClient(
               message.data.target === "feed" &&
               message.data.arguments?.[0] !== undefined
             ) {
-              const [topic, topicData] = message.data.arguments;
+              const [topic, topicData, timestamp] = message.data.arguments;
               if (typeof topic === "string") {
-                handlers.onTopic(topic, topicData);
+                handlers.onTopic(
+                  topic,
+                  topicData,
+                  typeof timestamp === "string" ? timestamp : null,
+                );
               }
             }
           },

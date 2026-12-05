@@ -4,6 +4,8 @@ import type { JolpicaClient } from "./client";
 import {
   mapConstructorStanding,
   mapDriverStanding,
+  mapLapTimes,
+  mapPitStop,
   mapQualifyingResult,
   mapRace,
   mapRaceResult,
@@ -41,6 +43,16 @@ export function createJolpicaProvider(
       return races.flatMap((race) => race.SprintResults.map(mapRaceResult));
     },
 
+    async getLapTimes(season, round) {
+      const laps = await client.getLapTimes(season, round);
+      return laps.flatMap(mapLapTimes);
+    },
+
+    async getPitStops(season, round) {
+      const pitStops = await client.getPitStops(season, round);
+      return pitStops.map(mapPitStop);
+    },
+
     async getDriverStandings(season, round) {
       const lists = await client.getDriverStandings(season, round);
       return lists.flatMap((list) =>
@@ -53,6 +65,27 @@ export function createJolpicaProvider(
       return lists.flatMap((list) =>
         list.ConstructorStandings.map(mapConstructorStanding),
       );
+    },
+
+    async getDriverSeasonResults(driverId, season) {
+      const races = await client.getDriverSeasonResults(season, driverId);
+      return races.flatMap((race) =>
+        race.Results.map((result) => ({
+          race: mapRace(race),
+          result: mapRaceResult(result),
+        })),
+      );
+    },
+
+    async getConstructorSeasonResults(constructorId, season) {
+      const races = await client.getConstructorSeasonResults(
+        season,
+        constructorId,
+      );
+      return races.map((race) => ({
+        race: mapRace(race),
+        results: race.Results.map(mapRaceResult),
+      }));
     },
   };
 }

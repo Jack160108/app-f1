@@ -3,6 +3,7 @@ export type ApiErrorCode =
   | "invalid_round"
   | "season_not_found"
   | "race_not_found"
+  | "upstream_auth_required"
   | "upstream_error";
 
 export class ApiError extends Error {

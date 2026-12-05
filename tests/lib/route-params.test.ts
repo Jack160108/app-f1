@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
+import {
+  parseEntityId,
+  parseRoundValue,
+  parseSeasonValue,
+} from "@/lib/route-params";
 
 describe("parseSeasonValue", () => {
   it("accepts four-digit seasons from 1950 onwards", () => {
@@ -27,5 +31,19 @@ describe("parseRoundValue", () => {
     expect(parseRoundValue("-1")).toBeNull();
     expect(parseRoundValue("1.5")).toBeNull();
     expect(parseRoundValue("abc")).toBeNull();
+  });
+});
+
+describe("parseEntityId", () => {
+  it("accepts driver and constructor ids", () => {
+    expect(parseEntityId("max_verstappen")).toBe("max_verstappen");
+    expect(parseEntityId("red_bull")).toBe("red_bull");
+    expect(parseEntityId("alfa-romeo")).toBe("alfa-romeo");
+  });
+
+  it("rejects unsafe ids", () => {
+    expect(parseEntityId("")).toBeNull();
+    expect(parseEntityId("../etc/passwd")).toBeNull();
+    expect(parseEntityId("with space")).toBeNull();
   });
 });

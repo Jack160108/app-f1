@@ -353,4 +353,38 @@ describe("Jolpica client", () => {
       }),
     ).toThrow(RangeError);
   });
+
+  it("fetches driver and constructor season results", async () => {
+    const driverResponse = loadFixture(
+      "jolpica",
+      "driver-results-2023-verstappen.json",
+    );
+    const constructorResponse = loadFixture(
+      "jolpica",
+      "constructor-results-2023-redbull.json",
+    );
+    const { client } = createClient({
+      "/ergast/f1/2023/drivers/max_verstappen/results/?limit=100&offset=0":
+        driverResponse,
+      "/ergast/f1/2023/constructors/red_bull/results/?limit=100&offset=0":
+        constructorResponse,
+    });
+
+    const driverRaces = await client.getDriverSeasonResults(
+      2023,
+      "max_verstappen",
+    );
+    const constructorRaces = await client.getConstructorSeasonResults(
+      2023,
+      "red_bull",
+    );
+
+    expect(driverRaces).toHaveLength(22);
+    expect(driverRaces[0]?.Results).toHaveLength(1);
+    expect(constructorRaces).toHaveLength(22);
+    expect(constructorRaces[0]?.Results).toHaveLength(2);
+    await expect(
+      client.getDriverSeasonResults(2023, "  "),
+    ).rejects.toBeInstanceOf(RangeError);
+  });
 });

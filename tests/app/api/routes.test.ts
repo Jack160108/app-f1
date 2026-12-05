@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createRaceRoute,
+  createRaceTimingRoute,
   createScheduleRoute,
   createSeasonsRoute,
   createStandingsRoute,
@@ -15,6 +16,7 @@ import {
 import type {
   ConstructorStanding,
   DriverStanding,
+  PitStop,
   QualifyingResult,
   Race,
   RaceResult,
@@ -92,6 +94,14 @@ const constructorStanding: ConstructorStanding = {
   constructor,
 };
 
+const pitStop: PitStop = {
+  driverId: "max_verstappen",
+  lap: 14,
+  stopNumber: 1,
+  time: "18:18:56",
+  durationSeconds: 25.885,
+};
+
 function createFakeProvider(
   overrides: Partial<HistoricalProvider> = {},
 ): HistoricalProvider {
@@ -101,8 +111,12 @@ function createFakeProvider(
     getRaceResults: async () => [result],
     getQualifyingResults: async () => [qualifying],
     getSprintResults: async () => [],
+    getLapTimes: async () => [],
+    getPitStops: async () => [pitStop],
     getDriverStandings: async () => [driverStanding],
     getConstructorStandings: async () => [constructorStanding],
+    getDriverSeasonResults: async () => [],
+    getConstructorSeasonResults: async () => [],
     ...overrides,
   };
 }
@@ -337,6 +351,38 @@ describe("GET /api/seasons/[season]/races/[round]", () => {
   });
 });
 
+describe("GET /api/seasons/[season]/races/[round]/timing", () => {
+  it("returns pit stops", async () => {
+    const route = createRaceTimingRoute(() => createFakeProvider());
+
+    const response = await route(request, raceContext("2023", "1"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(
+      cacheControlForSeason(2023),
+    );
+    await expect(response.json()).resolves.toEqual({
+      season: 2023,
+      round: 1,
+      pitStops: [pitStop],
+    });
+  });
+
+  it("rejects invalid rounds with 400", async () => {
+    const getPitStops = vi.fn<HistoricalProvider["getPitStops"]>(async () => [
+      pitStop,
+    ]);
+    const route = createRaceTimingRoute(() =>
+      createFakeProvider({ getPitStops }),
+    );
+
+    const response = await route(request, raceContext("2023", "0"));
+
+    expect(response.status).toBe(400);
+    expect(getPitStops).not.toHaveBeenCalled();
+  });
+});
+
 describe("GET /api/seasons/[season]/standings", () => {
   it("returns driver and constructor standings", async () => {
     const route = createStandingsRoute(() => createFakeProvider());
@@ -352,6 +398,23 @@ describe("GET /api/seasons/[season]/standings", () => {
       drivers: [driverStanding],
       constructors: [constructorStanding],
     });
+  });
+
+  it("supports standings after a specific round", async () => {
+    const getDriverStandings = vi.fn<HistoricalProvider["getDriverStandings"]>(
+      async () => [driverStanding],
+    );
+    const route = createStandingsRoute(() =>
+      createFakeProvider({ getDriverStandings }),
+    );
+
+    const response = await route(
+      new Request("https://pitwall.test/api/seasons/2023/standings?round=5"),
+      seasonContext("2023"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(getDriverStandings).toHaveBeenCalledWith(2023, 5);
   });
 
   it("keeps pre-1958 seasons without constructor standings", async () => {

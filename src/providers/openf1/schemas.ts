@@ -32,6 +32,7 @@ export const openF1DriverSchema = z
     team_name: z.string().nullable().optional(),
     team_colour: z.string().nullable().optional(),
     country_code: z.string().nullable().optional(),
+    headshot_url: z.string().nullable().optional(),
   })
   .passthrough();
 
@@ -130,9 +131,7 @@ export const openF1SessionResultSchema = z
   })
   .passthrough();
 
-export type RawOpenF1SessionResult = z.infer<
-  typeof openF1SessionResultSchema
->;
+export type RawOpenF1SessionResult = z.infer<typeof openF1SessionResultSchema>;
 
 export const openF1OvertakeSchema = z
   .object({
@@ -146,3 +145,61 @@ export const openF1OvertakeSchema = z
   .passthrough();
 
 export type RawOpenF1Overtake = z.infer<typeof openF1OvertakeSchema>;
+
+export const openF1LapSchema = z
+  .object({
+    date_start: z.string().nullable().optional(),
+    session_key: z.number().int(),
+    meeting_key: z.number().int().optional(),
+    driver_number: z.number().int(),
+    lap_number: z.number().int(),
+    lap_duration: z.number().nullable().optional(),
+    duration_sector_1: z.number().nullable().optional(),
+    duration_sector_2: z.number().nullable().optional(),
+    duration_sector_3: z.number().nullable().optional(),
+    i1_speed: z.number().nullable().optional(),
+    i2_speed: z.number().nullable().optional(),
+    st_speed: z.number().nullable().optional(),
+    is_pit_out_lap: z.boolean().nullable().optional(),
+    segments_sector_1: z.array(z.number().nullable()).nullable().optional(),
+    segments_sector_2: z.array(z.number().nullable()).nullable().optional(),
+    segments_sector_3: z.array(z.number().nullable()).nullable().optional(),
+  })
+  .passthrough();
+
+export type RawOpenF1Lap = z.infer<typeof openF1LapSchema>;
+
+export const openF1IntervalSchema = z
+  .object({
+    date: z.string(),
+    session_key: z.number().int(),
+    meeting_key: z.number().int().optional(),
+    driver_number: z.number().int(),
+    gap_to_leader: z.union([z.number(), z.string(), z.null()]).optional(),
+    interval: z.union([z.number(), z.string(), z.null()]).optional(),
+  })
+  .passthrough();
+
+export type RawOpenF1Interval = z.infer<typeof openF1IntervalSchema>;
+
+export const openF1PositionSchema = z
+  .object({
+    date: z.string(),
+    session_key: z.number().int(),
+    meeting_key: z.number().int().optional(),
+    driver_number: z.number().int(),
+    position: z.number().int(),
+  })
+  .passthrough();
+
+export type RawOpenF1Position = z.infer<typeof openF1PositionSchema>;
+
+export const openF1TokenSchema = z
+  .object({
+    access_token: z.string().min(1),
+    expires_in: z.union([z.string(), z.number()]),
+    token_type: z.string().optional(),
+  })
+  .passthrough();
+
+export type OpenF1Token = z.infer<typeof openF1TokenSchema>;

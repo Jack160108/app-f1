@@ -2,6 +2,7 @@ import type { HistoricalProvider } from "@/providers";
 
 import {
   handleRace,
+  handleRaceTiming,
   handleSchedule,
   handleSeasons,
   handleStandings,
@@ -45,10 +46,21 @@ export function createRaceRoute(getProvider: HistoricalProviderGetter) {
 
 export function createStandingsRoute(getProvider: HistoricalProviderGetter) {
   return async (
-    _request: Request,
+    request: Request,
     context: SeasonRouteContext,
   ): Promise<Response> => {
     const { season } = await context.params;
-    return handleStandings(getProvider(), season);
+    const round = new URL(request.url).searchParams.get("round") ?? undefined;
+    return handleStandings(getProvider(), season, round);
+  };
+}
+
+export function createRaceTimingRoute(getProvider: HistoricalProviderGetter) {
+  return async (
+    _request: Request,
+    context: RaceRouteContext,
+  ): Promise<Response> => {
+    const { season, round } = await context.params;
+    return handleRaceTiming(getProvider(), season, round);
   };
 }

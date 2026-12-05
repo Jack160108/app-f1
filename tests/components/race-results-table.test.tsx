@@ -76,7 +76,7 @@ describe("RaceResultsTable", () => {
     const rows = screen.getAllByRole("row");
 
     expect(within(rows[1]).getByTitle("Giro più veloce")).toBeInTheDocument();
-    expect(rows[1]).toHaveClass("bg-purple-50/80");
+    expect(rows[1]).toHaveClass("bg-purple-50/70");
     expect(within(rows[2]).queryByTitle("Giro più veloce")).toBeNull();
   });
 

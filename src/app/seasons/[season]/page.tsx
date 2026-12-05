@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { RaceCalendar } from "@/components/race-calendar";
+import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
@@ -41,16 +42,16 @@ export default async function SeasonPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-red-600 uppercase dark:text-red-500">
-            Calendario
+          <p className="text-accent text-[11px] font-semibold tracking-[0.2em] uppercase">
+            Formula 1
           </p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
+          <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
             Stagione {season}
           </h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-muted mt-2 text-sm">
             {races.length} {races.length === 1 ? "gara" : "gare"} in calendario
           </p>
         </div>
@@ -58,7 +59,11 @@ export default async function SeasonPage({
         <SeasonSelector seasons={seasons} currentSeason={season} />
       </div>
 
-      <div className="mt-8">
+      <div className="mt-6">
+        <SeasonNav season={season} />
+      </div>
+
+      <div className="mt-6">
         <RaceCalendar season={season} races={races} />
       </div>
     </div>

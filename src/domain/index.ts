@@ -2,6 +2,7 @@ export * from "./circuit";
 export * from "./common";
 export * from "./constructor";
 export * from "./driver";
+export * from "./lap";
 export * from "./live-session";
 export * from "./live-snapshot";
 export * from "./race";

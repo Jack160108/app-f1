@@ -1,18 +1,24 @@
 import type {
   OpenF1Driver,
+  OpenF1Interval,
+  OpenF1Lap,
   OpenF1Overtake,
   OpenF1PitStop,
   OpenF1RaceControlMessage,
   OpenF1RaceSession,
   OpenF1SessionResult,
+  OpenF1Position,
   OpenF1Stint,
   OpenF1TeamRadio,
   OpenF1Weather,
 } from "./types";
 import type {
   RawOpenF1Driver,
+  RawOpenF1Interval,
+  RawOpenF1Lap,
   RawOpenF1Overtake,
   RawOpenF1Pit,
+  RawOpenF1Position,
   RawOpenF1RaceControl,
   RawOpenF1Session,
   RawOpenF1SessionResult,
@@ -47,6 +53,8 @@ export function mapDriver(raw: RawOpenF1Driver): OpenF1Driver {
     name: raw.full_name ?? raw.broadcast_name ?? fallbackName,
     team: raw.team_name ?? null,
     teamColour: raw.team_colour ?? null,
+    countryCode: raw.country_code ?? null,
+    headshotUrl: raw.headshot_url ?? null,
   };
 }
 
@@ -128,6 +136,39 @@ export function mapOvertake(raw: RawOpenF1Overtake): OpenF1Overtake {
     date: raw.date,
     overtakingDriverNumber: raw.overtaking_driver_number,
     overtakenDriverNumber: raw.overtaken_driver_number,
+    position: raw.position,
+  };
+}
+
+export function mapLap(raw: RawOpenF1Lap): OpenF1Lap {
+  return {
+    driverNumber: raw.driver_number,
+    lapNumber: raw.lap_number,
+    dateStart: raw.date_start ?? null,
+    lapDuration: raw.lap_duration ?? null,
+    sector1: raw.duration_sector_1 ?? null,
+    sector2: raw.duration_sector_2 ?? null,
+    sector3: raw.duration_sector_3 ?? null,
+    i1Speed: raw.i1_speed ?? null,
+    i2Speed: raw.i2_speed ?? null,
+    speedTrap: raw.st_speed ?? null,
+    isPitOutLap: raw.is_pit_out_lap ?? false,
+  };
+}
+
+export function mapInterval(raw: RawOpenF1Interval): OpenF1Interval {
+  return {
+    date: raw.date,
+    driverNumber: raw.driver_number,
+    gapToLeader: raw.gap_to_leader ?? null,
+    interval: raw.interval ?? null,
+  };
+}
+
+export function mapPosition(raw: RawOpenF1Position): OpenF1Position {
+  return {
+    date: raw.date,
+    driverNumber: raw.driver_number,
     position: raw.position,
   };
 }

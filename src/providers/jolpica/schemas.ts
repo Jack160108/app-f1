@@ -150,6 +150,33 @@ const rawRaceWithSprintSchema = rawRaceSchema.extend({
   SprintResults: z.array(rawResultSchema),
 });
 
+const rawLapTimingSchema = z.object({
+  driverId: z.string(),
+  time: z.string().optional(),
+  position: z.string().optional(),
+});
+
+const rawLapSchema = z.object({
+  number: z.string(),
+  Timings: z.array(rawLapTimingSchema),
+});
+
+const rawPitStopSchema = z.object({
+  driverId: z.string(),
+  lap: z.string(),
+  stop: z.string().optional(),
+  time: z.string().optional(),
+  duration: z.string().optional(),
+});
+
+const rawRaceWithLapsSchema = rawRaceSchema.extend({
+  Laps: z.array(rawLapSchema),
+});
+
+const rawRaceWithPitStopsSchema = rawRaceSchema.extend({
+  PitStops: z.array(rawPitStopSchema),
+});
+
 export const rawSeasonsResponseSchema = z.object({
   MRData: z.object({
     ...mrDataBaseShape,
@@ -204,6 +231,28 @@ export const rawSprintResponseSchema = z.object({
   }),
 });
 
+export const rawLapsResponseSchema = z.object({
+  MRData: z.object({
+    ...mrDataBaseShape,
+    RaceTable: z.object({
+      season: z.string().optional(),
+      round: z.string().optional(),
+      Races: z.array(rawRaceWithLapsSchema),
+    }),
+  }),
+});
+
+export const rawPitStopsResponseSchema = z.object({
+  MRData: z.object({
+    ...mrDataBaseShape,
+    RaceTable: z.object({
+      season: z.string().optional(),
+      round: z.string().optional(),
+      Races: z.array(rawRaceWithPitStopsSchema),
+    }),
+  }),
+});
+
 export const rawDriverStandingsResponseSchema = z.object({
   MRData: z.object({
     ...mrDataBaseShape,
@@ -246,6 +295,16 @@ export type RawRaceWithQualifying = z.infer<typeof rawRaceWithQualifyingSchema>;
 
 export type RawRaceWithSprint = z.infer<typeof rawRaceWithSprintSchema>;
 
+export type RawLapTiming = z.infer<typeof rawLapTimingSchema>;
+
+export type RawLap = z.infer<typeof rawLapSchema>;
+
+export type RawPitStop = z.infer<typeof rawPitStopSchema>;
+
+export type RawRaceWithLaps = z.infer<typeof rawRaceWithLapsSchema>;
+
+export type RawRaceWithPitStops = z.infer<typeof rawRaceWithPitStopsSchema>;
+
 export type RawResult = z.infer<typeof rawResultSchema>;
 
 export type RawQualifyingResult = z.infer<typeof rawQualifyingResultSchema>;
@@ -273,6 +332,10 @@ export type RawResultsResponse = z.infer<typeof rawResultsResponseSchema>;
 export type RawQualifyingResponse = z.infer<typeof rawQualifyingResponseSchema>;
 
 export type RawSprintResponse = z.infer<typeof rawSprintResponseSchema>;
+
+export type RawLapsResponse = z.infer<typeof rawLapsResponseSchema>;
+
+export type RawPitStopsResponse = z.infer<typeof rawPitStopsResponseSchema>;
 
 export type RawDriverStandingsResponse = z.infer<
   typeof rawDriverStandingsResponseSchema

@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  constructorSeasonResultSchema,
   constructorStandingSchema,
+  driverSeasonResultSchema,
   driverStandingSchema,
   qualifyingResultSchema,
   raceResultSchema,
   raceSchema,
   seasonSchema,
   sprintResultSchema,
+  type ConstructorSeasonResult,
   type ConstructorStanding,
+  type DriverSeasonResult,
   type DriverStanding,
   type QualifyingResult,
   type Race,
@@ -112,6 +116,16 @@ const CONSTRUCTOR_STANDINGS_ROUTES = {
   ),
 };
 
+const DRIVER_RESULTS_ROUTES = {
+  "/ergast/f1/2023/drivers/max_verstappen/results/?limit=100&offset=0":
+    loadFixture("jolpica", "driver-results-2023-verstappen.json"),
+};
+
+const CONSTRUCTOR_RESULTS_ROUTES = {
+  "/ergast/f1/2023/constructors/red_bull/results/?limit=100&offset=0":
+    loadFixture("jolpica", "constructor-results-2023-redbull.json"),
+};
+
 interface ProviderOptions {
   pageSize?: number;
 }
@@ -173,9 +187,39 @@ describe("JolpicaProvider", () => {
         name: "Bahrain International Circuit",
         locality: "Sakhir",
         country: "Bahrain",
+        url: "https://en.wikipedia.org/wiki/Bahrain_International_Circuit",
+        latitude: 26.0325,
+        longitude: 50.5106,
       },
       date: "2023-03-05",
       time: "15:00:00Z",
+      url: "https://en.wikipedia.org/wiki/2023_Bahrain_Grand_Prix",
+      sessions: [
+        {
+          kind: "practice",
+          name: "First Practice",
+          date: "2023-03-03",
+          time: "11:30:00Z",
+        },
+        {
+          kind: "practice",
+          name: "Second Practice",
+          date: "2023-03-03",
+          time: "15:00:00Z",
+        },
+        {
+          kind: "practice",
+          name: "Third Practice",
+          date: "2023-03-04",
+          time: "11:30:00Z",
+        },
+        {
+          kind: "qualifying",
+          name: "Qualifying",
+          date: "2023-03-04",
+          time: "15:00:00Z",
+        },
+      ],
     });
     expect(old[0]?.time).toBeNull();
     expectValid(raceSchema.array(), modern);
@@ -252,6 +296,7 @@ describe("JolpicaProvider", () => {
       rank: null,
       lap: 11,
       time: { time: "1:43.616", millis: null },
+      averageSpeed: null,
     });
     expectValid(sprintResultSchema.array(), sprint);
   });
@@ -310,5 +355,41 @@ describe("JolpicaProvider", () => {
     expect(old).toEqual([]);
     expect(afterRound).toEqual(modern);
     expectValid(constructorStandingSchema.array(), modern);
+  });
+
+  it("maps a driver's season results with the related races", async () => {
+    const { provider } = createProvider(DRIVER_RESULTS_ROUTES);
+
+    const results: DriverSeasonResult[] =
+      await provider.getDriverSeasonResults("max_verstappen", 2023);
+
+    expect(results).toHaveLength(22);
+    expect(results[0]).toMatchObject({
+      race: { season: 2023, round: 1, name: "Bahrain Grand Prix" },
+      result: {
+        position: 1,
+        points: 25,
+        driver: { id: "max_verstappen" },
+        constructor: { id: "red_bull" },
+      },
+    });
+    expectValid(driverSeasonResultSchema.array(), results);
+  });
+
+  it("maps a constructor's season results grouped by race", async () => {
+    const { provider } = createProvider(CONSTRUCTOR_RESULTS_ROUTES);
+
+    const results: ConstructorSeasonResult[] =
+      await provider.getConstructorSeasonResults("red_bull", 2023);
+
+    expect(results).toHaveLength(22);
+    expect(results[0]?.results).toHaveLength(2);
+    expect(results[0]?.race.name).toBe("Bahrain Grand Prix");
+    expect(
+      results[0]?.results.every(
+        (result) => result.constructor.id === "red_bull",
+      ),
+    ).toBe(true);
+    expectValid(constructorSeasonResultSchema.array(), results);
   });
 });

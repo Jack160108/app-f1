@@ -2,7 +2,7 @@ import type { RaceResult, SprintResult } from "@/domain";
 
 type Result = RaceResult | SprintResult;
 
-function parseLapTimeToMillis(value: string): number | null {
+export function parseLapTimeToMillis(value: string): number | null {
   const match = /^(\d+):(\d{2})\.(\d{1,3})$/.exec(value.trim());
   if (match === null) {
     return null;

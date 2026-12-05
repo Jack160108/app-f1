@@ -9,6 +9,8 @@ import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
 import {
   rawConstructorStandingsResponseSchema,
   rawDriverStandingsResponseSchema,
+  rawLapsResponseSchema,
+  rawPitStopsResponseSchema,
   rawQualifyingResponseSchema,
   rawResultsResponseSchema,
   rawScheduleResponseSchema,
@@ -18,6 +20,8 @@ import {
   type RawConstructorStandingsList,
   type RawDriverStanding,
   type RawDriverStandingsList,
+  type RawLap,
+  type RawPitStop,
   type RawQualifyingResult,
   type RawRace,
   type RawRaceWithQualifying,
@@ -57,6 +61,8 @@ export interface JolpicaClient {
     round: number,
   ): Promise<RawRaceWithQualifying[]>;
   getSprintResults(season: number, round: number): Promise<RawRaceWithSprint[]>;
+  getLapTimes(season: number, round: number): Promise<RawLap[]>;
+  getPitStops(season: number, round: number): Promise<RawPitStop[]>;
   getDriverStandings(
     season: number,
     round?: number,
@@ -65,6 +71,14 @@ export interface JolpicaClient {
     season: number,
     round?: number,
   ): Promise<RawConstructorStandingsList[]>;
+  getDriverSeasonResults(
+    season: number,
+    driverId: string,
+  ): Promise<RawRaceWithResults[]>;
+  getConstructorSeasonResults(
+    season: number,
+    constructorId: string,
+  ): Promise<RawRaceWithResults[]>;
 }
 
 export class JolpicaResponseError extends Error {
@@ -184,6 +198,12 @@ function assertSeason(season: number): void {
 function assertRound(round: number): void {
   if (!Number.isInteger(round) || round < 1) {
     throw new RangeError("round must be a positive integer");
+  }
+}
+
+function assertEntityId(id: string, field: string): void {
+  if (typeof id !== "string" || id.trim() === "") {
+    throw new RangeError(`${field} must be a non-empty string`);
   }
 }
 
@@ -357,6 +377,39 @@ export function createJolpicaClient(
       );
     },
 
+    async getLapTimes(season, round) {
+      assertSeason(season);
+      assertRound(round);
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const pages = await collectPages(
+        (query) => paginatedUrl(`${baseUrl}${season}/${round}/laps/`, query),
+        (url) => request(url, rawLapsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return pages.flatMap((page) =>
+        page.MRData.RaceTable.Races.flatMap((race) => race.Laps),
+      );
+    },
+
+    async getPitStops(season, round) {
+      assertSeason(season);
+      assertRound(round);
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const pages = await collectPages(
+        (query) =>
+          paginatedUrl(`${baseUrl}${season}/${round}/pitstops/`, query),
+        (url) => request(url, rawPitStopsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return pages.flatMap((page) =>
+        page.MRData.RaceTable.Races.flatMap((race) => race.PitStops),
+      );
+    },
+
     async getDriverStandings(season, round) {
       assertSeason(season);
       if (round !== undefined) {
@@ -405,6 +458,44 @@ export function createJolpicaClient(
         pages.map((page) => page.MRData.StandingsTable.StandingsLists),
         (list) => list.ConstructorStandings,
         (list, ConstructorStandings) => ({ ...list, ConstructorStandings }),
+      );
+    },
+
+    async getDriverSeasonResults(season, driverId) {
+      assertSeason(season);
+      assertEntityId(driverId, "driverId");
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const path = `${baseUrl}${season}/drivers/${encodeURIComponent(driverId)}/results/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawResultsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getConstructorSeasonResults(season, constructorId) {
+      assertSeason(season);
+      assertEntityId(constructorId, "constructorId");
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const path = `${baseUrl}${season}/constructors/${encodeURIComponent(constructorId)}/results/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawResultsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
       );
     },
   };

@@ -4,6 +4,7 @@ import type {
   LiveSession,
   LiveSessionStatus,
   LiveSnapshot,
+  LiveTopThreeEntry,
   LiveWeather,
   Timing,
 } from "@/domain";
@@ -18,6 +19,7 @@ import {
   rawSessionStatusSchema,
   rawTimingAppDataSchema,
   rawTimingDataSchema,
+  rawTopThreeSchema,
   rawTrackStatusSchema,
   rawWeatherSchema,
   type RawDriverList,
@@ -25,20 +27,35 @@ import {
   type RawLapCount,
   type RawRaceControlMessage,
   type RawRaceControlMessages,
+  type RawSectorTiming,
+  type RawSectors,
   type RawSessionInfo,
   type RawStint,
+  type RawTopThree,
   type RawTimingAppLine,
   type RawTimingLine,
   type RawTrackStatus,
   type RawWeather,
 } from "./schemas";
 
-export interface NormalizedTimingAppLine
-  extends Omit<RawTimingAppLine, "Stints"> {
+export interface NormalizedTimingAppLine extends Omit<
+  RawTimingAppLine,
+  "Stints"
+> {
   Stints?: RawStint[];
 }
 
 const MAX_MESSAGES = 100;
+
+interface DriverTrackState {
+  lastLap: number | null;
+  sector: number;
+  sectorStartedAt: number | null;
+  sectorDurations: [number | null, number | null, number | null];
+  lastValues: [string | null, string | null, string | null];
+  progress: number | null;
+  lapStartedAt: number | null;
+}
 
 export interface LiveFeedState {
   sessionInfo: RawSessionInfo | null;
@@ -51,7 +68,10 @@ export interface LiveFeedState {
   weather: RawWeather | null;
   clock: RawExtrapolatedClock | null;
   messages: RawRaceControlMessage[];
+  topThree: RawTopThree | null;
   lastUpdate: string;
+  now: number;
+  track: Record<string, DriverTrackState>;
 }
 
 export function createLiveFeedState(): LiveFeedState {
@@ -66,7 +86,22 @@ export function createLiveFeedState(): LiveFeedState {
     weather: null,
     clock: null,
     messages: [],
+    topThree: null,
     lastUpdate: new Date().toISOString(),
+    now: Date.now(),
+    track: {},
+  };
+}
+
+function createDriverTrackState(): DriverTrackState {
+  return {
+    lastLap: null,
+    sector: 0,
+    sectorStartedAt: null,
+    sectorDurations: [null, null, null],
+    lastValues: [null, null, null],
+    progress: null,
+    lapStartedAt: null,
   };
 }
 
@@ -95,7 +130,13 @@ export function applyFeedTopic(
   state: LiveFeedState,
   topic: string,
   data: unknown,
+  timestamp?: string | null,
 ): void {
+  const now = timestamp ? Date.parse(timestamp) : Date.now();
+  if (Number.isFinite(now)) {
+    state.now = now;
+  }
+
   switch (topic) {
     case "SessionInfo": {
       const parsed = rawSessionInfoSchema.safeParse(data);
@@ -119,6 +160,7 @@ export function applyFeedTopic(
       if (parsed.success && parsed.data.Lines) {
         for (const [key, line] of Object.entries(parsed.data.Lines)) {
           state.timingLines[key] = { ...state.timingLines[key], ...line };
+          updateTrackProgress(state, key, line, now);
         }
       }
       break;
@@ -169,9 +211,7 @@ export function applyFeedTopic(
         state.trackStatus = {
           Status: String(parsed.data.Status),
           Message:
-            parsed.data.Message ??
-            state.trackStatus?.Message ??
-            "Unknown",
+            parsed.data.Message ?? state.trackStatus?.Message ?? "Unknown",
         };
       }
       break;
@@ -201,7 +241,8 @@ export function applyFeedTopic(
       } else {
         const seen = new Set(
           state.messages.map(
-            (message) => `${message.Utc ?? ""}|${message.Lap ?? ""}|${message.Message}`,
+            (message) =>
+              `${message.Utc ?? ""}|${message.Lap ?? ""}|${message.Message}`,
           ),
         );
         for (const message of incoming) {
@@ -215,6 +256,13 @@ export function applyFeedTopic(
       }
       break;
     }
+    case "TopThree": {
+      const parsed = rawTopThreeSchema.safeParse(data);
+      if (parsed.success) {
+        state.topThree = parsed.data;
+      }
+      break;
+    }
     case "Heartbeat": {
       rawHeartbeatSchema.safeParse(data);
       break;
@@ -223,7 +271,7 @@ export function applyFeedTopic(
       return;
   }
 
-  state.lastUpdate = new Date().toISOString();
+  state.lastUpdate = timestamp ?? new Date().toISOString();
 }
 
 function normalizeStints(
@@ -255,6 +303,90 @@ function mergeStints(
   });
 
   return merged;
+}
+
+function normalizeSectors(
+  sectors: RawSectors,
+): Array<RawSectorTiming | null> {
+  if (!sectors) {
+    return [null, null, null];
+  }
+  if (Array.isArray(sectors)) {
+    return [
+      sectors[0] ?? null,
+      sectors[1] ?? null,
+      sectors[2] ?? null,
+    ];
+  }
+  return [
+    sectors["0"] ?? sectors["1"] ?? null,
+    sectors["1"] ?? sectors["2"] ?? null,
+    sectors["2"] ?? sectors["3"] ?? null,
+  ];
+}
+
+function parseTimingMillis(value: { Value?: string } | undefined): number | null {
+  const timing = parseTiming(value);
+  return timing?.millis ?? null;
+}
+
+function updateTrackProgress(
+  state: LiveFeedState,
+  driverKey: string,
+  line: RawTimingLine,
+  now: number,
+): void {
+  const track = state.track[driverKey] ?? createDriverTrackState();
+  const lap = line.NumberOfLaps ?? track.lastLap;
+
+  // Detect lap completion (S3) and reset
+  if (track.lastLap !== null && lap !== null && lap > track.lastLap) {
+    // Lap completed, reset sector state
+    track.sector = 0;
+    track.sectorStartedAt = now;
+    track.lapStartedAt = now;
+    track.lastValues = [null, null, null];
+    track.progress = 0;
+  }
+  track.lastLap = lap ?? track.lastLap;
+
+  const sectors = normalizeSectors(line.Sectors);
+  for (let i = 0; i < 3; i++) {
+    const raw = sectors[i];
+    const value = raw?.Value?.trim();
+    if (value && value !== track.lastValues[i]) {
+      const millis = parseTimingMillis({ Value: value });
+      if (millis !== null) {
+        track.sectorDurations[i] = millis;
+      }
+      track.lastValues[i] = value;
+
+      if (i === 0) {
+        track.sector = 1;
+        track.sectorStartedAt = now;
+        track.progress = 1 / 3;
+      } else if (i === 1) {
+        track.sector = 2;
+        track.sectorStartedAt = now;
+        track.progress = 2 / 3;
+      } else if (i === 2) {
+        track.sector = 0;
+        track.sectorStartedAt = now;
+        track.lapStartedAt = now;
+        track.progress = 0;
+        track.lastValues = [null, null, null];
+      }
+    }
+  }
+
+  // If no sector data yet but we have timing, set initial progress
+  if (track.progress === null && track.lastLap !== null) {
+    track.progress = 0;
+    track.sectorStartedAt = now;
+    track.lapStartedAt = now;
+  }
+
+  state.track[driverKey] = track;
 }
 
 function parsePosition(value: string | undefined): number | null {
@@ -393,6 +525,7 @@ export function toLiveSession(
     year: Number.isInteger(year) ? year : new Date().getFullYear(),
     status,
     isLive,
+    circuitShortName: info.Meeting.Circuit?.ShortName ?? null,
   };
 }
 
@@ -410,6 +543,24 @@ function mapWeather(weather: RawWeather | null): LiveWeather | null {
     windDirection: parseNumber(weather.WindDirection),
     rainfall: rainfall === null ? null : rainfall > 0,
   };
+}
+
+function computeTrackProgress(track: DriverTrackState, now: number): number | null {
+  if (track.progress === null || track.sectorStartedAt === null) {
+    return track.progress;
+  }
+  if (track.sector === 0 && track.lapStartedAt === null) {
+    return 0;
+  }
+
+  const base = track.sector / 3;
+  const expected = track.sectorDurations[track.sector] ?? (track.lapStartedAt ? (now - track.lapStartedAt) / 3 : 30_000);
+  if (!expected || expected <= 0) {
+    return base;
+  }
+  const elapsed = Math.max(0, now - track.sectorStartedAt);
+  const within = Math.min(0.97, elapsed / expected);
+  return Math.min(1, base + within / 3);
 }
 
 function mapPositions(state: LiveFeedState): LivePosition[] {
@@ -438,6 +589,9 @@ function mapPositions(state: LiveFeedState): LivePosition[] {
         ? Math.max(0, currentLap - currentStint.LapStart + 1)
         : null);
 
+    const trackState = state.track[driverNumber];
+    const trackProgress = trackState ? computeTrackProgress(trackState, state.now) : null;
+
     positions.push({
       driverNumber,
       code: driver.Tla ?? null,
@@ -449,6 +603,9 @@ function mapPositions(state: LiveFeedState): LivePosition[] {
       team: driver.TeamName ?? null,
       teamColour: driver.TeamColour ?? null,
       position,
+      gridPosition: parsePosition(
+        typeof appLine?.GridPos === "string" ? appLine.GridPos : undefined,
+      ),
       laps: line.NumberOfLaps ?? null,
       gapToLeader: line.GapToLeader?.trim() || null,
       interval: line.IntervalToPositionAhead?.Value?.trim() || null,
@@ -458,6 +615,10 @@ function mapPositions(state: LiveFeedState): LivePosition[] {
       tyreAge,
       inPit: line.InPit === true || line.PitOut === true,
       retired: line.Retired === true,
+      stopped: line.Stopped === true,
+      overallFastest: line.BestLapTime?.OverallFastest === true,
+      personalFastest: line.BestLapTime?.PersonalFastest === true,
+      trackProgress,
     });
   }
 
@@ -470,9 +631,48 @@ function mapMessages(state: LiveFeedState): LiveMessage[] {
       utc: message.Utc ?? null,
       lap: message.Lap ?? null,
       category: message.Category ?? null,
+      flag: message.Flag ?? null,
+      scope: message.Scope ?? null,
+      sector: message.Sector ?? null,
+      status: message.Status ?? null,
       message: message.Message,
     }))
     .slice(-30);
+}
+
+function mapTopThree(state: LiveFeedState): LiveTopThreeEntry[] {
+  const topThree = state.topThree;
+  if (!topThree || topThree.Withheld === true) {
+    return [];
+  }
+
+  const entries: LiveTopThreeEntry[] = [];
+  for (const line of topThree.Lines ?? []) {
+    const position = Number.parseInt(line.Position ?? "", 10);
+    if (
+      !Number.isInteger(position) ||
+      position < 1 ||
+      line.ShowPosition === false
+    ) {
+      continue;
+    }
+    entries.push({
+      position,
+      code: line.Tla ?? null,
+      name:
+        line.FullName ??
+        line.BroadcastName ??
+        line.Tla ??
+        `#${line.RacingNumber ?? position}`,
+      team: line.Team ?? null,
+      teamColour: line.TeamColour ?? null,
+      lapTime: line.LapTime?.trim() ? line.LapTime : null,
+      diffToLeader: line.DiffToLeader?.trim() ? line.DiffToLeader : null,
+      overallFastest: line.OverallFastest === true,
+    });
+  }
+
+  return entries.sort((left, right) => left.position - right.position);
 }
 
 function collectFlags(state: LiveFeedState): string[] {
@@ -513,5 +713,6 @@ export function toLiveSnapshot(
       : null,
     flags: collectFlags(state),
     messages: mapMessages(state),
+    topThree: mapTopThree(state),
   };
 }

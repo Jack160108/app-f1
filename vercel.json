@@ -6,6 +6,9 @@
   "functions": {
     "src/app/api/live/stream/route.ts": {
       "maxDuration": 300
+    },
+    "src/app/api/seasons/[season]/races/[round]/extras/route.ts": {
+      "maxDuration": 60
     }
   }
 }

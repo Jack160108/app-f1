@@ -5,8 +5,11 @@ import type { OpenF1Client } from "@/providers/openf1/client";
 import { createOpenF1ExtrasProvider } from "@/providers/openf1/provider";
 import {
   openF1DriverSchema,
+  openF1IntervalSchema,
+  openF1LapSchema,
   openF1OvertakeSchema,
   openF1PitSchema,
+  openF1PositionSchema,
   openF1RaceControlSchema,
   openF1SessionResultSchema,
   openF1SessionSchema,
@@ -53,6 +56,15 @@ function createFixtureClient(): {
   const overtakes = openF1OvertakeSchema
     .array()
     .parse(loadFixture("openf1", "overtakes-9515.json"));
+  const laps = openF1LapSchema
+    .array()
+    .parse(loadFixture("openf1", "laps-9515.json"));
+  const intervals = openF1IntervalSchema
+    .array()
+    .parse(loadFixture("openf1", "intervals-9515.json"));
+  const positions = openF1PositionSchema
+    .array()
+    .parse(loadFixture("openf1", "position-9515.json"));
 
   return {
     calls,
@@ -93,6 +105,18 @@ function createFixtureClient(): {
         count("overtakes");
         return overtakes;
       },
+      async getLaps() {
+        count("laps");
+        return laps;
+      },
+      async getIntervals() {
+        count("intervals");
+        return intervals;
+      },
+      async getPositions() {
+        count("positions");
+        return positions;
+      },
     },
   };
 }
@@ -117,13 +141,19 @@ describe("OpenF1 extras provider", () => {
     expect(extras.teamRadio.length).toBeGreaterThan(0);
     expect(extras.results).toHaveLength(20);
     expect(extras.overtakes.length).toBeGreaterThan(0);
+    expect(extras.laps.length).toBeGreaterThan(0);
+    expect(extras.intervals.length).toBeGreaterThan(0);
+    expect(extras.positions.length).toBeGreaterThan(0);
+    expect(extras.drivers[0]?.headshotUrl).not.toBeNull();
   });
 
   it("returns null when no race matches the date", async () => {
     const { client } = createFixtureClient();
     const provider = createOpenF1ExtrasProvider({ client });
 
-    await expect(provider.getRaceExtras(2024, "2024-12-31")).resolves.toBeNull();
+    await expect(
+      provider.getRaceExtras(2024, "2024-12-31"),
+    ).resolves.toBeNull();
   });
 
   it("caches the result", async () => {

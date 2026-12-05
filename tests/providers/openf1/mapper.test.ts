@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   mapDriver,
+  mapInterval,
+  mapLap,
   mapOvertake,
   mapPitStop,
+  mapPosition,
   mapRaceControl,
   mapSession,
   mapSessionResult,
@@ -13,8 +16,11 @@ import {
 } from "@/providers/openf1/mapper";
 import {
   openF1DriverSchema,
+  openF1IntervalSchema,
+  openF1LapSchema,
   openF1OvertakeSchema,
   openF1PitSchema,
+  openF1PositionSchema,
   openF1RaceControlSchema,
   openF1SessionResultSchema,
   openF1SessionSchema,
@@ -68,6 +74,9 @@ describe("OpenF1 mapper", () => {
       name: "Max VERSTAPPEN",
       team: "Red Bull Racing",
       teamColour: "3671C6",
+      countryCode: "NED",
+      headshotUrl:
+        "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/1col/image.png",
     });
 
     const firstStint = stints.find((item) => item.driver_number === 1);
@@ -107,6 +116,33 @@ describe("OpenF1 mapper", () => {
       flag: "GREEN",
       scope: "Track",
       message: expect.stringContaining("GREEN LIGHT"),
+    });
+  });
+
+  it("maps laps, intervals and positions", () => {
+    const laps = openF1LapSchema
+      .array()
+      .parse(loadFixture("openf1", "laps-9515.json"));
+    const intervals = openF1IntervalSchema
+      .array()
+      .parse(loadFixture("openf1", "intervals-9515.json"));
+    const positions = openF1PositionSchema
+      .array()
+      .parse(loadFixture("openf1", "position-9515.json"));
+
+    expect(mapLap(laps[0])).toMatchObject({
+      driverNumber: 1,
+      lapNumber: 58,
+      lapDuration: 80.513,
+    });
+    expect(mapInterval(intervals[0])).toMatchObject({
+      driverNumber: expect.any(Number),
+      interval: expect.anything(),
+    });
+    expect(mapPosition(positions[0])).toEqual({
+      date: expect.any(String),
+      driverNumber: expect.any(Number),
+      position: expect.any(Number),
     });
   });
 

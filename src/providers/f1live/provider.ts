@@ -22,7 +22,7 @@ export interface F1LiveProviderOptions {
 
 interface ReplayData {
   session: LiveSession;
-  messages: Array<{ topic: string; data: unknown }> | null;
+  messages: Array<{ topic: string; data: unknown; timestamp: string | null }> | null;
 }
 
 function replayPath(): string | null {
@@ -47,17 +47,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function loadReplaySnapshots(
   state: LiveFeedState,
   file: string,
-): Promise<Array<{ topic: string; data: unknown }>> {
+): Promise<Array<{ topic: string; data: unknown; timestamp: string | null }>> {
   const content = await readFile(file, "utf8");
   const trimmed = content.trim();
 
   try {
     const parsed: unknown = JSON.parse(trimmed);
     if (isRecord(parsed)) {
-      const messages: Array<{ topic: string; data: unknown }> = [];
+      const messages: Array<{ topic: string; data: unknown; timestamp: string | null }> = [];
       for (const [topic, data] of Object.entries(parsed)) {
         applyFeedTopic(state, topic, data);
-        messages.push({ topic, data });
+        messages.push({ topic, data, timestamp: null });
       }
       return messages;
     }
@@ -65,7 +65,7 @@ async function loadReplaySnapshots(
     // JSONL fixture: fall through to line-by-line parsing.
   }
 
-  const messages: Array<{ topic: string; data: unknown }> = [];
+  const messages: Array<{ topic: string; data: unknown; timestamp: string | null }> = [];
   for (const line of trimmed.split(/\r?\n/)) {
     if (!line.trim()) {
       continue;
@@ -96,7 +96,7 @@ async function loadReplayData(
     );
     if (isRecord(sessionSnapshot)) {
       for (const [topic, data] of Object.entries(sessionSnapshot)) {
-        applyFeedTopic(state, topic, data);
+        applyFeedTopic(state, topic, data, null);
       }
     }
   }
@@ -113,8 +113,7 @@ export function createF1LiveProvider(
   options: F1LiveProviderOptions = {},
 ): LiveProvider {
   const client = options.client ?? createF1LiveClient();
-  const replayIntervalMs =
-    options.replayIntervalMs ?? replayInterval() ?? 250;
+  const replayIntervalMs = options.replayIntervalMs ?? replayInterval() ?? 250;
   const state = createLiveFeedState();
   const listeners = new Set<(snapshot: LiveSnapshot) => void>();
   let connectionStop: (() => void) | null = null;
@@ -168,7 +167,7 @@ export function createF1LiveProvider(
         }
         return;
       }
-      applyFeedTopic(state, message.topic, message.data);
+      applyFeedTopic(state, message.topic, message.data, message.timestamp);
       emit();
     }, replayIntervalMs);
   }
@@ -199,8 +198,8 @@ export function createF1LiveProvider(
 
     if (session.isLive) {
       connectionStop = client.connect({
-        onTopic: (topic, data) => {
-          applyFeedTopic(state, topic, data);
+        onTopic: (topic, data, timestamp) => {
+          applyFeedTopic(state, topic, data, timestamp);
           session = toLiveSession(state);
           emit();
         },
@@ -279,4 +278,3 @@ export function getF1LiveProvider(): LiveProvider {
   defaultProvider ??= createF1LiveProvider();
   return defaultProvider;
 }
-

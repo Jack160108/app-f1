@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createHttpClient } from "@/lib/http";
 import { createOpenF1Client } from "@/providers/openf1/client";
 
-import { createFetchStub, createJsonResponse, loadFixture } from "../../helpers/http";
+import {
+  createFetchStub,
+  createJsonResponse,
+  loadFixture,
+} from "../../helpers/http";
 
 function createClient() {
   const stub = createFetchStub((url) => {
@@ -46,6 +50,9 @@ function createClient() {
   const client = createOpenF1Client({
     http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
     rateLimiter: { acquire: async () => undefined },
+    accessToken: null,
+    username: null,
+    password: null,
   });
 
   return { client, calls: stub.calls };
@@ -85,14 +92,14 @@ describe("OpenF1 client", () => {
 
   it("treats a 404 no-results response as an empty list", async () => {
     const stub = createFetchStub(() =>
-      createJsonResponse(
-        { detail: "No results found." },
-        { status: 404 },
-      ),
+      createJsonResponse({ detail: "No results found." }, { status: 404 }),
     );
     const client = createOpenF1Client({
       http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
       rateLimiter: { acquire: async () => undefined },
+      accessToken: null,
+      username: null,
+      password: null,
     });
 
     await expect(client.getTeamRadio(11234)).resolves.toEqual([]);
@@ -105,8 +112,87 @@ describe("OpenF1 client", () => {
     const client = createOpenF1Client({
       http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
       rateLimiter: { acquire: async () => undefined },
+      accessToken: null,
+      username: null,
+      password: null,
     });
 
     await expect(client.getDrivers(1)).rejects.toThrow("OpenF1 response");
+  });
+
+  it("sends a bearer token when an access token is configured", async () => {
+    const stub = createFetchStub(() =>
+      createJsonResponse(loadFixture("openf1", "sessions-2024-race.json")),
+    );
+    const client = createOpenF1Client({
+      http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
+      rateLimiter: { acquire: async () => undefined },
+      accessToken: "static-token",
+      username: null,
+      password: null,
+    });
+
+    await client.getSessions({ year: 2024, sessionName: "Race" });
+
+    expect(stub.calls[0]?.init?.headers).toMatchObject({
+      Authorization: "Bearer static-token",
+    });
+  });
+
+  it("exchanges credentials for a token and refreshes it on 401", async () => {
+    const sessions = loadFixture("openf1", "sessions-2024-race.json");
+    let tokenCalls = 0;
+    const stub = createFetchStub((url, init) => {
+      if (url === "https://api.openf1.org/token") {
+        tokenCalls += 1;
+        const token = tokenCalls === 1 ? "stale-token" : "fresh-token";
+        return createJsonResponse({
+          access_token: token,
+          expires_in: "3600",
+          token_type: "bearer",
+        });
+      }
+
+      const headers = init?.headers as Record<string, string> | undefined;
+      if (headers?.Authorization === "Bearer stale-token") {
+        return createJsonResponse(
+          { detail: "Live F1 session in progress." },
+          { status: 401 },
+        );
+      }
+      return createJsonResponse(sessions);
+    });
+
+    const client = createOpenF1Client({
+      http: createHttpClient({ fetch: stub.fetch, maxRetries: 0 }),
+      rateLimiter: { acquire: async () => undefined },
+      fetch: stub.fetch,
+      accessToken: null,
+      username: "user",
+      password: "pass",
+    });
+
+    const result = await client.getSessions({
+      year: 2024,
+      sessionName: "Race",
+    });
+
+    expect(result).toHaveLength(24);
+    expect(tokenCalls).toBe(2);
+
+    const dataCalls = stub.calls.filter((call) =>
+      call.url.includes("/v1/sessions"),
+    );
+    expect(dataCalls).toHaveLength(2);
+    expect(dataCalls[0]?.init?.headers).toMatchObject({
+      Authorization: "Bearer stale-token",
+    });
+    expect(dataCalls[1]?.init?.headers).toMatchObject({
+      Authorization: "Bearer fresh-token",
+    });
+
+    expect(stub.calls[0]?.init?.method).toBe("POST");
+    expect(String(stub.calls[0]?.init?.body)).toContain("username=user");
+    expect(String(stub.calls[0]?.init?.body)).toContain("password=pass");
   });
 });

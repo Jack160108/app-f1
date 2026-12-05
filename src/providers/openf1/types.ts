@@ -17,6 +17,8 @@ export interface OpenF1Driver {
   name: string;
   team: string | null;
   teamColour: string | null;
+  countryCode: string | null;
+  headshotUrl: string | null;
 }
 
 export interface OpenF1Stint {
@@ -83,6 +85,33 @@ export interface OpenF1Overtake {
   position: number;
 }
 
+export interface OpenF1Lap {
+  driverNumber: number;
+  lapNumber: number;
+  dateStart: string | null;
+  lapDuration: number | null;
+  sector1: number | null;
+  sector2: number | null;
+  sector3: number | null;
+  i1Speed: number | null;
+  i2Speed: number | null;
+  speedTrap: number | null;
+  isPitOutLap: boolean;
+}
+
+export interface OpenF1Interval {
+  date: string;
+  driverNumber: number;
+  gapToLeader: number | string | null;
+  interval: number | string | null;
+}
+
+export interface OpenF1Position {
+  date: string;
+  driverNumber: number;
+  position: number;
+}
+
 export interface RaceExtras {
   session: OpenF1RaceSession;
   drivers: OpenF1Driver[];
@@ -93,4 +122,7 @@ export interface RaceExtras {
   teamRadio: OpenF1TeamRadio[];
   results: OpenF1SessionResult[];
   overtakes: OpenF1Overtake[];
+  laps: OpenF1Lap[];
+  intervals: OpenF1Interval[];
+  positions: OpenF1Position[];
 }

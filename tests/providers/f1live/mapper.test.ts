@@ -10,15 +10,18 @@ import {
   toLiveSession,
   toLiveSnapshot,
 } from "@/providers/f1live/mapper";
-import { parseFeedMessage } from "@/providers/f1live/schemas";
+import {
+  parseFeedMessage,
+  type FeedMessage,
+} from "@/providers/f1live/schemas";
 
 import { loadFixture } from "../../helpers/http";
 
 function loadSubscribeSnapshot(): Record<string, unknown> {
-  return loadFixture(
-    "f1-live",
-    "imola-2024-subscribe.json",
-  ) as Record<string, unknown>;
+  return loadFixture("f1-live", "imola-2024-subscribe.json") as Record<
+    string,
+    unknown
+  >;
 }
 
 function loadLiveMessages(): Array<{ topic: string; data: unknown }> {
@@ -33,9 +36,7 @@ function loadLiveMessages(): Array<{ topic: string; data: unknown }> {
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => parseFeedMessage(JSON.parse(line)))
-    .filter((message): message is { topic: string; data: unknown } =>
-      message !== null,
-    );
+    .filter((message): message is FeedMessage => message !== null);
 }
 
 describe("F1 live mapper", () => {
@@ -63,6 +64,9 @@ describe("F1 live mapper", () => {
     expect(leader.name).toBe("Max VERSTAPPEN");
     expect(leader.team).toBe("Red Bull Racing");
     expect(leader.teamColour).toBe("3671C6");
+    expect(leader.gridPosition).toBe(1);
+    expect(leader.stopped).toBe(false);
+    expect(leader.overallFastest).toBe(false);
 
     expect(snapshot.weather?.airTemperature).toBe(25.2);
     expect(snapshot.weather?.rainfall).toBe(false);
@@ -72,6 +76,13 @@ describe("F1 live mapper", () => {
     });
     expect(snapshot.messages.length).toBeGreaterThan(0);
     expect(snapshot.flags).toContain("AllClear");
+    expect(snapshot.topThree).toHaveLength(3);
+    expect(snapshot.topThree[0]).toMatchObject({
+      position: 1,
+      code: "VER",
+      name: "Max VERSTAPPEN",
+      team: "Red Bull Racing",
+    });
   });
 
   it("merges incremental live updates", () => {

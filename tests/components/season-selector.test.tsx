@@ -39,4 +39,55 @@ describe("SeasonSelector", () => {
 
     expect(pushMock).toHaveBeenCalledWith("/seasons/2022");
   });
+
+  it("preserves the standings page when changing season", async () => {
+    const user = userEvent.setup();
+    render(
+      <SeasonSelector
+        seasons={seasons}
+        currentSeason={2023}
+        target="standings"
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Stagione"), "2022");
+
+    expect(pushMock).toHaveBeenCalledWith("/seasons/2022/standings");
+  });
+
+  it("keeps the driver detail page when changing season", async () => {
+    const user = userEvent.setup();
+    render(
+      <SeasonSelector
+        seasons={seasons}
+        currentSeason={2023}
+        target="driver"
+        entityId="max_verstappen"
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Stagione"), "2022");
+
+    expect(pushMock).toHaveBeenCalledWith(
+      "/seasons/2022/drivers/max_verstappen",
+    );
+  });
+
+  it("keeps the constructor detail page when changing season", async () => {
+    const user = userEvent.setup();
+    render(
+      <SeasonSelector
+        seasons={seasons}
+        currentSeason={2023}
+        target="constructor"
+        entityId="red_bull"
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Stagione"), "2022");
+
+    expect(pushMock).toHaveBeenCalledWith(
+      "/seasons/2022/constructors/red_bull",
+    );
+  });
 });
