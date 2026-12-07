@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { NextRaceCard } from "@/components/next-race-card";
 import { RaceCalendar } from "@/components/race-calendar";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { parseSeasonValue } from "@/lib/route-params";
+import { findLatestRace, findNextRace } from "@/lib/schedule";
+import { latestSeasonYear } from "@/lib/seasons";
 import { getHistoricalProvider } from "@/providers";
 import { createTranslator } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
@@ -47,6 +50,13 @@ export default async function SeasonPage({
     notFound();
   }
 
+  const now = new Date();
+  const isCurrentSeason = latestSeasonYear(seasons) === season;
+  const nextRace = isCurrentSeason ? findNextRace(races, now) : null;
+  const featuredRace = isCurrentSeason
+    ? (nextRace ?? findLatestRace(races))
+    : null;
+
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -68,6 +78,19 @@ export default async function SeasonPage({
       <div className="mt-6">
         <SeasonNav season={season} />
       </div>
+
+      {featuredRace !== null ? (
+        <div className="mt-6">
+          <NextRaceCard
+            season={season}
+            race={featuredRace.race}
+            state={nextRace !== null ? "upcoming" : "completed"}
+            startsAt={featuredRace.startsAt}
+            now={now}
+            locale={locale}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-6">
         <RaceCalendar season={season} races={races} locale={locale} />

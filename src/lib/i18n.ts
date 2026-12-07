@@ -78,6 +78,14 @@ const it = {
   "season.raceCountOne": "{count} gara in calendario",
   "season.raceCountMany": "{count} gare in calendario",
 
+  "nextRace.eyebrowUpcoming": "Prossima gara",
+  "nextRace.eyebrowCompleted": "Ultima gara",
+  "nextRace.sprintBadge": "Sprint",
+  "nextRace.startsIn": "Inizia tra",
+  "nextRace.inProgress": "In corso",
+  "nextRace.viewRace": "Dettagli gara",
+  "nextRace.dayShort": "g",
+
   "seasonSelector.label": "Stagione",
   "seasonSelector.aria": "Seleziona stagione",
   "seasonSelector.loading": "Caricamento della stagione",
@@ -513,6 +521,14 @@ const en: Record<MessageKey, string> = {
   "season.title": "Season {season}",
   "season.raceCountOne": "{count} race in the calendar",
   "season.raceCountMany": "{count} races in the calendar",
+
+  "nextRace.eyebrowUpcoming": "Next race",
+  "nextRace.eyebrowCompleted": "Last race",
+  "nextRace.sprintBadge": "Sprint",
+  "nextRace.startsIn": "Starts in",
+  "nextRace.inProgress": "In progress",
+  "nextRace.viewRace": "Race details",
+  "nextRace.dayShort": "d",
 
   "seasonSelector.label": "Season",
   "seasonSelector.aria": "Select season",
