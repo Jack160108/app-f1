@@ -61,6 +61,23 @@ const it = {
   "header.italian": "Italiano",
   "header.english": "English",
 
+  "search.trigger": "Cerca",
+  "search.triggerAria": "Cerca piloti, team, gare e stagioni",
+  "search.dialogLabel": "Ricerca globale",
+  "search.placeholder": "Cerca piloti, team, gare o stagioni…",
+  "search.hint": "Esc per chiudere",
+  "search.close": "Chiudi ricerca",
+  "search.loading": "Ricerca in corso…",
+  "search.idle": "Scrivi per cercare piloti, team, gare e stagioni.",
+  "search.noResults": "Nessun risultato per “{query}”.",
+  "search.error": "Ricerca non disponibile. Riprova.",
+  "search.resultsOne": "{count} risultato",
+  "search.resultsMany": "{count} risultati",
+  "search.typeDriver": "Pilota",
+  "search.typeConstructor": "Team",
+  "search.typeRace": "Gara",
+  "search.typeSeason": "Stagione",
+
   "meta.description": "Risultati e classifiche della Formula 1",
 
   "footer.skip": "Vai al contenuto",
@@ -325,8 +342,7 @@ const it = {
   "map.ariaLive": "Mappa live del tracciato con posizioni stimate",
   "map.ariaStatic": "Mappa del tracciato (dati non live)",
   "map.positionsCount": "{count} piloti",
-  "map.footnote":
-    "Posizioni stimate dal timing ufficiale, non coordinate GPS.",
+  "map.footnote": "Posizioni stimate dal timing ufficiale, non coordinate GPS.",
   "map.footnoteStrong": "La classifica è la fonte autorevole.",
   "map.retiredTitle": "Ritirato",
   "map.pitTitle": "Pit",
@@ -367,8 +383,7 @@ const it = {
   "extras.listen": "Ascolta",
   "extras.overtakesTitle": "Sorpassi e ritiri",
   "extras.overtakesCount": "{count} sorpassi registrati.",
-  "extras.overtakeLine":
-    "{from} ha superato {to} per la P{position} · {time}",
+  "extras.overtakeLine": "{from} ha superato {to} per la P{position} · {time}",
   "extras.retiredLower": "ritirato",
   "extras.disqualifiedLower": "squalificato",
   "extras.notStartedLower": "non partito",
@@ -384,7 +399,8 @@ const it = {
   "extras.colChanges": "Variazioni",
   "extras.stintTitle":
     "Stint {stint} · giri {start}–{end} · età iniziale {age} giri",
-  "extras.stintOpenEnd": "Stint {stint} · giri {start}+ · età iniziale {age} giri",
+  "extras.stintOpenEnd":
+    "Stint {stint} · giri {start}+ · età iniziale {age} giri",
   "extras.stintAge": "età {age}",
   "extras.statusDisqualified": "Squalificato",
   "extras.statusNotStarted": "Non partito",
@@ -504,6 +520,23 @@ const en: Record<MessageKey, string> = {
   "header.switchLanguage": "Change language",
   "header.italian": "Italiano",
   "header.english": "English",
+
+  "search.trigger": "Search",
+  "search.triggerAria": "Search drivers, teams, races and seasons",
+  "search.dialogLabel": "Global search",
+  "search.placeholder": "Search drivers, teams, races or seasons…",
+  "search.hint": "Esc to close",
+  "search.close": "Close search",
+  "search.loading": "Searching…",
+  "search.idle": "Type to search drivers, teams, races and seasons.",
+  "search.noResults": "No results for “{query}”.",
+  "search.error": "Search is unavailable. Try again.",
+  "search.resultsOne": "{count} result",
+  "search.resultsMany": "{count} results",
+  "search.typeDriver": "Driver",
+  "search.typeConstructor": "Team",
+  "search.typeRace": "Race",
+  "search.typeSeason": "Season",
 
   "meta.description": "Formula 1 results and standings",
 
@@ -767,7 +800,8 @@ const en: Record<MessageKey, string> = {
   "map.ariaLive": "Live track map with estimated positions",
   "map.ariaStatic": "Track map (non-live data)",
   "map.positionsCount": "{count} drivers",
-  "map.footnote": "Positions estimated from official timing, not GPS coordinates.",
+  "map.footnote":
+    "Positions estimated from official timing, not GPS coordinates.",
   "map.footnoteStrong": "The standings are the authoritative source.",
   "map.retiredTitle": "Retired",
   "map.pitTitle": "Pit",

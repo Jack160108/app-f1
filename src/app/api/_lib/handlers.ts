@@ -9,11 +9,19 @@ import {
   sprintResultSchema,
 } from "@/domain";
 import type { HistoricalProvider } from "@/providers";
+import { buildSearchCandidates, searchCandidates } from "@/lib/search";
+import { latestSeasonYear } from "@/lib/seasons";
 
 import { ApiError, apiErrorResponse } from "./api-error";
-import { SEASONS_CACHE_CONTROL, cacheControlForSeason } from "./cache-control";
+import {
+  SEARCH_CACHE_CONTROL,
+  SEASONS_CACHE_CONTROL,
+  cacheControlForSeason,
+} from "./cache-control";
 import { parseRoundParam, parseSeasonParam } from "./params";
 import { jsonResponse } from "./responses";
+
+const MAX_SEARCH_QUERY_LENGTH = 80;
 
 export async function handleSeasons(
   provider: HistoricalProvider,
@@ -119,6 +127,57 @@ export async function handleStandings(
         constructors: constructorStandingSchema.array().parse(constructors),
       },
       cacheControlForSeason(season),
+    );
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
+
+export async function handleSearch(
+  provider: HistoricalProvider,
+  queryParam: string,
+): Promise<Response> {
+  try {
+    const query = queryParam.trim();
+    if (query.length > MAX_SEARCH_QUERY_LENGTH) {
+      throw new ApiError(
+        400,
+        "invalid_query",
+        `Search query must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer`,
+      );
+    }
+
+    if (query === "") {
+      return jsonResponse(
+        { query, season: null, results: [] },
+        SEARCH_CACHE_CONTROL,
+      );
+    }
+
+    const seasons = seasonSchema.array().parse(await provider.getSeasons());
+    const season = latestSeasonYear(seasons);
+
+    if (season === null) {
+      return jsonResponse({ query, season, results: [] }, SEARCH_CACHE_CONTROL);
+    }
+
+    const [races, drivers, constructors] = await Promise.all([
+      provider.getSchedule(season),
+      provider.getDriverStandings(season),
+      provider.getConstructorStandings(season),
+    ]);
+
+    const candidates = buildSearchCandidates({
+      season,
+      seasons,
+      races: raceSchema.array().parse(races),
+      drivers: driverStandingSchema.array().parse(drivers),
+      constructors: constructorStandingSchema.array().parse(constructors),
+    });
+
+    return jsonResponse(
+      { query, season, results: searchCandidates(query, candidates) },
+      SEARCH_CACHE_CONTROL,
     );
   } catch (error) {
     return apiErrorResponse(error);

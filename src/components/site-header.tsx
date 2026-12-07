@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { LanguageSwitcher } from "./language-switcher";
+import { SearchPalette } from "./search-palette";
 import { SiteNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { useI18n } from "./i18n-provider";
@@ -27,6 +28,8 @@ export function SiteHeader() {
             Pitwall
           </span>
         </Link>
+
+        <SearchPalette />
 
         <Suspense fallback={<SiteNavFallback />}>
           <SiteNav />

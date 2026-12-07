@@ -29,6 +29,24 @@ test("naviga stagione, gara, classifiche e dettaglio pilota", async ({
   ).toBeVisible();
 });
 
+test("cerca un pilota dalla palette e apre la scheda", async ({ page }) => {
+  await page.goto("/seasons/2023");
+
+  await page.getByRole("button", { name: /Cerca piloti/ }).click();
+  const input = page.getByRole("combobox", { name: "Ricerca globale" });
+  await expect(input).toBeVisible();
+
+  await input.fill("Verstappen");
+  await expect(
+    page.getByRole("option", { name: /Max Verstappen/ }),
+  ).toBeVisible();
+
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Max Verstappen" }),
+  ).toBeVisible();
+});
+
 test("cambia lingua in inglese e la mantiene dopo il reload", async ({
   page,
 }) => {
@@ -46,5 +64,7 @@ test("cambia lingua in inglese e la mantiene dopo il reload", async ({
   await expect(
     page.getByRole("heading", { name: "Season 2023" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Calendar" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Calendar" }).first(),
+  ).toBeVisible();
 });
