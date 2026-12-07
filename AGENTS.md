@@ -13,8 +13,8 @@
 | Mini-progetto corrente | **Nessuno** — MP17 (prossima gara + countdown) completato |
 | Ultimo completato | MP17 Scheda prossima gara nella stagione corrente con countdown, badge sprint e fallback "ultima gara" a fine stagione |
 | Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A2 ricerca globale o A3 preferiti), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
-| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); E2E non rieseguiti (il dev server su :3001 tiene il lock di Next dev) |
-| Ultimo commit | `926d287` MP17: next race card with countdown |
+| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
+| Ultimo commit | `c7ecb4c` docs: record MP17 next race card |
 
 ---
 
@@ -188,6 +188,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-05 | deepseek-v4.1-flash-free | MP9–MP10 | Pagine entità, i18n, a11y (Lighthouse 100 su 5 pagine), README, CI GitHub Actions, coverage 80/70/80/80, E2E Playwright con fixture; 200 test verdi | Committare e verificare deploy; decidere prossimo MP |
 | 2026-12-06 | deepseek-v4.1-flash-free | MP16 | Fix bug i18n (tipi dizionario, chiavi live/extras, pagine entità) e completamento EN: switch in header, traduzione error/loading/not-found/home, formattazione locale; localizzati nazionalità/paesi/status dati; switch lingua reso affidabile (Server Action + form, funziona senza JS/pre-idratazione); 224 test unit verdi, 2 E2E (navigazione + switch lingua persistente), build ok | Committare; scegliere prossimo MP |
 | 2026-12-07 | deepseek-v4.1-flash-free | MP17 | Committata la localizzazione dei nomi sessione (1f4d007); poi scheda prossima gara + countdown nella stagione corrente: helper puri `findNextRace`/`findLatestRace`/`splitCountdown`, `NextRaceCard`/`NextRaceCountdown` (SSR coerente), badge sprint, fallback ultima gara, i18n it/en; 243 test unit verdi, build ok; E2E non rieseguiti (lock del dev server su :3001) | Committare e verificare deploy; scegliere prossimo MP (es. A2 ricerca globale o A3 preferiti) |
+| 2026-12-07 | deepseek-v4.1-flash-free | verifica | Push dei 3 commit MP16/MP17; aggiunto script `test:e2e`; lint, typecheck, 243 test, build verdi; E2E rieseguiti (2/2) fermando e riavviando il dev server su :3001 | Verificare deploy Vercel; committare lo script `test:e2e` e l'aggiornamento AGENTS; scegliere prossimo MP (es. A2) |
 
 ---
 
