@@ -3,28 +3,36 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
+import { useI18n } from "./i18n-provider";
+import type { MessageKey } from "@/lib/i18n";
+
+const links: ReadonlyArray<{
+  href: string;
+  labelKey: MessageKey;
+  hiddenOnMobile: boolean;
+  match: (pathname: string) => boolean;
+}> = [
   {
     href: "/",
-    label: "Calendario",
+    labelKey: "nav.calendar",
     hiddenOnMobile: true,
-    match: (pathname: string) =>
-      pathname === "/" || pathname.startsWith("/seasons"),
+    match: (pathname) => pathname === "/" || pathname.startsWith("/seasons"),
   },
   {
     href: "/live",
-    label: "Live",
+    labelKey: "nav.live",
     hiddenOnMobile: false,
-    match: (pathname: string) => pathname.startsWith("/live"),
+    match: (pathname) => pathname.startsWith("/live"),
   },
-] as const;
+];
 
 export function SiteNav() {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <nav
-      aria-label="Navigazione principale"
+      aria-label={t("nav.main")}
       className="ml-auto flex items-center gap-0.5 sm:gap-1"
     >
       {links.map((link) => {
@@ -41,7 +49,7 @@ export function SiteNav() {
                 : "text-muted hover:bg-surface-muted hover:text-ink"
             }`}
           >
-            {link.label}
+            {t(link.labelKey)}
           </Link>
         );
       })}

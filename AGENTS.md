@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **Nessuno** — MP9 e MP10 completati |
-| Ultimo completato | MP10 Qualità/CI + MP9 Rifinitura Fase 1 (Lighthouse a11y 100 su 5 pagine) |
-| Prossima azione concreta | Committare le modifiche pendenti e verificare il deploy Vercel; poi decidere il prossimo MP (es. i18n multilingua o live reale) |
-| Blocchi / domande aperte | Modifiche non committate; OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); i18n predisposta ma solo `it` |
-| Ultimo commit | `b6f438f` MP9/MP10: entity pages, i18n, accessibility, CI and E2E |
+| Mini-progetto corrente | **Nessuno** — MP18 (ricerca globale) completato |
+| Ultimo completato | MP18 Ricerca globale con command palette (`Cmd/Ctrl+K`), risultati per piloti/team/gare/stagioni della stagione più recente |
+| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A3 preferiti o A6 evoluzione campionato), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
+| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
+| Ultimo commit | `820e2c2` fix: ignore stale search responses |
 
 ---
 
@@ -133,6 +133,9 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP13 LiveProvider `[x]`** — live anonimo F1 SignalR (SSE), route `/api/live` e `/api/live/stream`, replay/mock con fixture, test. DoD: nessuna credenziale nei bundle.
 - **MP14 UI live `[x]`** — pagina `/live` (stato sessione, posizioni, messaggi/bandiere, riconnessione, fallback), extras OpenF1 lazy (strategia, pit, meteo, race control, radio, sorpassi, ritiri).
 - **MP15 Deploy `[x]`** — Vercel (`vercel.json`, `maxDuration` per stream ed extras), env di produzione, app online. DoD: storico funzionante, live via env.
+- **MP16 Internazionalizzazione EN `[x]`** — dizionario `en` completo, `I18nProvider` client con cookie + `localStorage`, switch lingua nell'header, formattazione date/numeri/status per locale, traduzione di pagine entità, error/loading/not-found; DoD: chiavi `it`/`en` allineate, switch persistente dopo reload, lint/typecheck/test/build verdi.
+- **MP17 Prossima gara + countdown `[x]`** — `findNextRace`/`findLatestRace` puri in `src/lib/schedule.ts`, `NextRaceCard` + `NextRaceCountdown` client (SSR coerente, tick 1s), mostrata nella stagione corrente con badge sprint e fallback "ultima gara" a fine stagione; DoD: test funzione (prima/durante/dopo stagione, timezone), test componente, lint/typecheck/test/build verdi.
+- **MP18 Ricerca globale `[x]`** — route `/api/search` con scoring puro in `src/lib/search.ts` e risultati normalizzati `{type,id,label,detail,href}` per piloti/team/gare/stagioni della stagione più recente, cache breve; `SearchPalette` client con `Cmd/Ctrl+K`, debounce, `AbortController`, frecce/Invio, focus trap e `aria-*`; DoD: test funzione/route/componente, E2E palette, lint/typecheck/test/build verdi.
 
 ---
 
@@ -162,6 +165,14 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-05 | MP9 | i18n minimale `src/lib/i18n.ts` (`it` di default, messaggi centralizzati); skip link, `main#main-content`, tabelle con caption/scope; token `--subtle` scurito per contrasto | Predisporre traduzioni e raggiungere Lighthouse a11y 100 |
 | 2026-12-05 | MP10 | E2E Playwright con provider fixture (`PITWALL_E2E_FIXTURES=1`), CI in due job (qualità + e2e), coverage Vitest 80/70/80/80 su `domain`+`providers` | Test deterministici senza rete; pipeline completa |
 | 2026-12-05 | MP10 | Esclusi dal coverage unit `f1live/client.ts` e `f1live/provider.ts` (streaming/SSE, coperti da mapper ed E2E); `e2e-fixture.ts` escluso perché solo test | Evitare soglie artificiali su codice di integrazione non unit-testabile |
+| 2026-12-06 | MP16 | `Locale` da cookie server + `I18nProvider` client; `export const instant = false` sul root layout | `cookies()` nel layout è runtime data: con Cache Components il layout deve poter bloccare, altrimenti build rossa |
+| 2026-12-06 | MP16 | Localizzati `formatNationality`/`formatCountry` (nazionalità, paesi circuiti/OpenF1) e nuovi `status.*` (Lapped, Oil leak, Collision damage…) | I dati Jolpica/OpenF1 arrivano in inglese: senza mapping restavano in inglese nella UI italiana |
+| 2026-12-06 | MP16 | Switch lingua via Server Action (`setLocaleAction`) + form progressivo e `revalidatePath("/", "layout")`; `I18nProvider` senza stato client | `document.cookie` + `router.refresh()` non propagava sempre il cookie (click prima dell'idratazione e race del router cache); la form funziona anche senza JS e pre-idratazione |
+| 2026-12-07 | MP17 | `findNextRace`/`findLatestRace` pure + `NextRaceCard` server con `NextRaceCountdown` client (stato iniziale da `now` del server, poi tick 1s) | Countdown SSR-coerente (niente mismatch di idratazione) e testabile iniettando `now`; nessuna chiamata API dal client |
+| 2026-12-07 | MP17 | Card solo nella stagione più recente; senza gare future mostra l'ultima gara ("Ultima gara"); orario in Europe/Rome come nel resto dell'app | Evita la card fuori contesto sulle stagioni passate, copre l'off-season e mantiene coerenza col formato orari esistente |
+| 2026-12-07 | MP18 | Ricerca limitata alla stagione più recente (classifiche + calendario) più l'elenco stagioni; scoring puro lato server e route `/api/search` con cache 60s | Copre i bisogni senza moltiplicare le richieste Jolpica su tutte le stagioni |
+| 2026-12-07 | MP18 | Palette client con debounce 200 ms, `AbortController`, focus trap e `aria-activedescendant`; nessuna dipendenza nuova | Evita richieste per ogni tasto, gestisce richieste annullate e mantiene l'accessibilità |
+| 2026-12-07 | CI | Node 22 in GitHub Actions e `engines.node >=22.19.0` | `undici@8.14.0` (via jsdom) richiede Node >=22.19: con Node 20 i worker Vitest non partono e la CI fallisce |
 
 ---
 
@@ -179,10 +190,272 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-04 | deepseek-v4.1-flash-free | UI/MP14 | Restyling P0–P4, QA responsive CDP, OAuth2 OpenF1; 193 test verdi | Commit + deploy |
 | 2026-12-05 | deepseek-v4.1-flash-free | verifica | Fix errori typecheck; lint pulito, typecheck ok, 193 test, build verde | Committare e verificare deploy; modifiche ancora non committate |
 | 2026-12-05 | deepseek-v4.1-flash-free | MP9–MP10 | Pagine entità, i18n, a11y (Lighthouse 100 su 5 pagine), README, CI GitHub Actions, coverage 80/70/80/80, E2E Playwright con fixture; 200 test verdi | Committare e verificare deploy; decidere prossimo MP |
+| 2026-12-06 | deepseek-v4.1-flash-free | MP16 | Fix bug i18n (tipi dizionario, chiavi live/extras, pagine entità) e completamento EN: switch in header, traduzione error/loading/not-found/home, formattazione locale; localizzati nazionalità/paesi/status dati; switch lingua reso affidabile (Server Action + form, funziona senza JS/pre-idratazione); 224 test unit verdi, 2 E2E (navigazione + switch lingua persistente), build ok | Committare; scegliere prossimo MP |
+| 2026-12-07 | deepseek-v4.1-flash-free | MP17 | Committata la localizzazione dei nomi sessione (1f4d007); poi scheda prossima gara + countdown nella stagione corrente: helper puri `findNextRace`/`findLatestRace`/`splitCountdown`, `NextRaceCard`/`NextRaceCountdown` (SSR coerente), badge sprint, fallback ultima gara, i18n it/en; 243 test unit verdi, build ok; E2E non rieseguiti (lock del dev server su :3001) | Committare e verificare deploy; scegliere prossimo MP (es. A2 ricerca globale o A3 preferiti) |
+| 2026-12-07 | deepseek-v4.1-flash-free | verifica | Push dei 3 commit MP16/MP17; aggiunto script `test:e2e`; lint, typecheck, 243 test, build verdi; E2E rieseguiti (2/2) fermando e riavviando il dev server su :3001 | Verificare deploy Vercel; committare lo script `test:e2e` e l'aggiornamento AGENTS; scegliere prossimo MP (es. A2) |
+| 2026-12-07 | deepseek-v4.1-flash-free | MP18 | Ricerca globale: scoring puro, route `/api/search` cache 60s, palette `Cmd/Ctrl+K` con debounce/AbortController/focus trap e i18n it/en; 261 test unit verdi, 3 E2E verdi, lint/typecheck/build verdi | Push e verifica deploy; scegliere A3 preferiti o A6 evoluzione campionato |
 
 ---
 
-## 7. PROMPT DI AVVIO SESSIONE
+## 7. BACKLOG AGGIUNTE PROPOSTE
+
+> Queste voci **non sono MP attivi**. Se ne sceglie una alla volta, la si promuove
+> nella sezione 4 come nuovo MP e si applica la solita DoD (lint/typecheck/test/build,
+> fixture reali, aggiornamento di stato e log). Restano dentro lo scope della sezione 2:
+> niente account, pagamenti, push o app nativa; la telemetria avanzata resta fuori scope.
+>
+> Scala di sforzo: **S** ≤ mezza giornata, **M** 1–2 giornate, **L** 3+ giornate.
+
+### 7.1 Sintesi e priorità
+
+| ID | Aggiunta | Priorità | Sforzo | Fonte dati |
+| --- | --- | --- | --- | --- |
+| A1 | i18n inglese + switch lingua | Alta | S | - |
+| A2 | Ricerca globale (command palette) | Alta | M | Jolpica (cache) |
+| A3 | Preferiti locali | Alta | S | - |
+| A4 | Prossima gara + countdown | Alta | S | Jolpica |
+| A5 | Condivisione + OG image | Media | M | - |
+| A6 | Evoluzione del campionato per round | Alta | M | Jolpica |
+| A7 | Head-to-head tra piloti | Media | M | Jolpica |
+| A8 | Statistiche carriera pilota | Media | M | Jolpica |
+| A9 | Pagina circuito | Media | M | Jolpica + `src/data` |
+| A10 | Timeline strategia/pit | Media | M | OpenF1 / F1 live |
+| A11 | PWA e offline base | Media | M | - |
+| A12 | Confronto giri/telemetria base | Bassa | L | OpenF1 |
+| A13 | Race control filtrabile | Media | S | F1 live / OpenF1 |
+| A14 | Meteo storico e condizioni | Bassa | M | OpenF1 |
+| A15 | SEO, sitemap e structured data | Media | S | - |
+| A16 | Qualità continua (axe, visual, coverage) | Alta | M | - |
+
+### 7.2 Dettaglio delle aggiunte
+
+#### A1 — i18n inglese + switch lingua (completata: MP16)
+
+- **Obiettivo:** interfaccia IT/EN con lingua persistente, senza cambiare gli URL.
+- **Dati:** nessuna API; stringhe già centralizzate in `src/lib/i18n.ts`.
+- **Progetto:** aggiungere dizionario `en`, tipo `MessageKey`, provider client leggero
+  (`LocaleProvider` con cookie + `localStorage`), default `it`, fallback su chiave mancante.
+  Sostituire le stringhe hardcoded nei componenti e nelle pagine con `t("...")`.
+  Lo switch va nell'header (`site-header.tsx`) e deve funzionare anche senza JS
+  (cookie letto lato server nel root layout).
+- **File:** `src/lib/i18n.ts`, `src/components/site-header.tsx`, `src/app/layout.tsx`,
+  tutti i componenti con testi, test aggiornati.
+- **Test/DoD:** test unit del dizionario (chiavi complete, nessun testo mancante),
+  test che lo switch cambi le label e persista dopo reload; Lighthouse a11y resta ≥ 90.
+- **Sforzo/rischi:** S–M; rischio di stringhe dimenticate → test che confrontano le chiavi
+  `it`/`en`.
+
+#### A2 — Ricerca globale (command palette) (completata: MP18)
+
+- **Obiettivo:** cercare da tastiera piloti, team, circuiti e stagioni da qualsiasi pagina.
+- **Dati:** Jolpica tramite provider; usare le cache esistenti, niente chiamate dal client.
+- **Progetto:** nuova route server `/api/search?q=` con rate limiter e cache breve; cerca su
+  piloti/team della stagione corrente + calendario + elenco stagioni. Risposta normalizzata
+  `{ type, id, label, href }`. UI `CommandPalette` con shortcut `Cmd/Ctrl+K`, navigazione
+  frecce/Invio, focus trap e `aria-*`. Nessuna dipendenza nuova: scoring semplice e
+  debounce.
+- **File:** `src/app/api/search/route.ts`, `src/app/api/_lib/routes.ts`,
+  `src/components/command-palette.tsx`, `src/app/layout.tsx`, dominio/route params.
+- **Test/DoD:** test route con provider finto (query vuota, nessun risultato, risultati misti),
+  test tastiera/focus, E2E che apre la palette e naviga a un pilota.
+- **Sforzo/rischi:** M; attenzione a non moltiplicare le richieste Jolpica → cache e limite.
+
+#### A3 — Preferiti locali
+
+- **Obiettivo:** fissare piloti/team senza account e ritrovarli in home e classifiche.
+- **Dati:** nessuna API; solo `localStorage`, nessun dato personale inviato al server.
+- **Progetto:** hook `useFavorites` + context, stella accessibile su righe classifiche e
+  pagine entità, sezione "Preferiti" in home con fallback se vuota. Gestire idratazione
+  SSR (render neutro al primo paint) e migrazione semplice della chiave storage.
+- **File:** `src/lib/favorites.ts`, `src/components/favorite-button.tsx`,
+  `src/components/driver-standings-table.tsx`, `constructor-standings-table.tsx`,
+  pagine entità, home.
+- **Test/DoD:** test jsdom add/remove/persistenza, nessun mismatch di idratazione,
+  stato vuoto tradotto.
+- **Sforzo/rischi:** S; rischio hydration → leggere storage solo dopo mount.
+
+#### A4 — Prossima gara + countdown (completata: MP17)
+
+- **Obiettivo:** in home mostrare la prossima gara con countdown e orari locali.
+- **Dati:** Jolpica `/{season}/` (calendario) già disponibile; badge sprint se presente.
+- **Progetto:** funzione pura `findNextRace(schedule, now)` con casi off-season (mostra
+  ultima gara o inizio stagione successiva), componente countdown client con
+  `Intl.DateTimeFormat`/fuso locale, link alla pagina gara. SSR del contenuto, countdown
+  idratato.
+- **File:** `src/lib/schedule.ts`, `src/components/next-race-card.tsx`, `src/app/page.tsx`.
+- **Test/DoD:** test funzione (prima/durante/dopo stagione, sprint), test timezone e
+  assenza di mismatch, E2E home.
+- **Sforzo/rischi:** S; attenzione a "adesso" nei test → iniettare `now`.
+
+#### A5 — Condivisione + OG image
+
+- **Obiettivo:** link condivisibili con anteprima corretta per gara, pilota, team e classifica.
+- **Dati:** dati già renderizzati dalla pagina; nessuna nuova fonte.
+- **Progetto:** `generateMetadata` per title/description/canonical su tutte le route entità e
+  gara; `opengraph-image.tsx` con `ImageResponse` (next/og) con nome, stagione e colore team;
+  pulsante "Copia link" con feedback accessibile (`aria-live`).
+- **File:** pagine `src/app/seasons/**`, `src/components/share-button.tsx`,
+  file `opengraph-image.tsx` dedicati.
+- **Test/DoD:** test metadata (title/canonical), build verde, verifica manuale anteprima OG;
+  nessuna immagine generata a runtime per dati non disponibili (fallback).
+- **Sforzo/rischi:** M; `ImageResponse` richiede font/asset compatibili con l'edge/runtime.
+
+#### A6 — Evoluzione del campionato per round
+
+- **Obiettivo:** grafico a linee dei punti piloti/team round per round.
+- **Dati:** Jolpica classifiche per round (`/{season}/{round}/driverstandings|constructorstandings/`);
+  molte richieste → cache lunga per stagioni concluse, breve per la corrente.
+- **Progetto:** dominio `ChampionshipProgression` + funzione pura che aggrega le classifiche;
+  metodo provider `getSeasonProgression` (o route dedicata) con limiter e cache; componente
+  SVG accessibile (tabella equivalente per screen reader e fallback). Filtro top N piloti/team.
+- **File:** `src/domain/standing.ts`, `src/providers/types.ts`,
+  `src/providers/jolpica/{client,provider}.ts`, `src/components/championship-chart.tsx`,
+  pagina classifiche.
+- **Test/DoD:** test mapper/aggregazione con fixture di 2–3 round, test route, grafico con
+  `role="img"` + descrizione/tabella, E2E.
+- **Sforzo/rischi:** M; rischio rate limit → limite ai round richiesti e cache per stagione.
+
+#### A7 — Head-to-head tra piloti
+
+- **Obiettivo:** confronto tra due piloti (o compagni di team) su qualifiche e gare.
+- **Dati:** Jolpica risultati e qualifiche della stagione selezionata; eventualmente carriera.
+- **Progetto:** funzione pura `compareDrivers(results, qualifying)` che calcola testa a testa
+  (chi davanti in gara/qualifica, podi, ritiri, giri veloci), pagina
+  `/seasons/[season]/compare?drivers=a,b` con selettori e card riepilogo. Nessun dato
+  inventato: "n/d" quando manca.
+- **File:** `src/lib/compare.ts`, `src/app/seasons/[season]/compare/page.tsx`,
+  `src/components/driver-comparison.tsx`, `src/lib/route-params.ts`.
+- **Test/DoD:** test funzione con casi limite (ritiri, DSQ, tempi assenti), route params
+  invalidi → 400, E2E dal profilo pilota.
+- **Sforzo/rischi:** M; attenzione a gare senza qualifica (stagioni vecchie).
+
+#### A8 — Statistiche carriera pilota
+
+- **Obiettivo:** numeri di carriera nella pagina pilota (vittorie, pole, podi, giri veloci,
+  stagioni, primi/ultimi anni).
+- **Dati:** Jolpica risultati per pilota su tutte le stagioni; **verificare l'endpoint
+  esatto e i limiti** prima di implementare e salvare una fixture reale.
+- **Progetto:** metodo provider `getDriverCareer` con cache molto lunga (dati storici
+  immutabili), aggregazione pura, sezione "Carriera" con `StatTile` e tabella per stagione.
+  Degrado senza errori se l'endpoint manca o va in rate limit.
+- **File:** `src/domain/result.ts` o nuovo `src/domain/career.ts`, provider Jolpica,
+  pagina `drivers/[driverId]`, `src/lib/career.ts`.
+- **Test/DoD:** fixture reale, test aggregazione (vittorie/podi/pole), test degrado,
+  Lighthouse a11y invariato.
+- **Sforzo/rischi:** M; costo dati elevato → cache persistente e caricamento solo on-demand.
+
+#### A9 — Pagina circuito
+
+- **Obiettivo:** scheda circuito con dati, mappa, ultimi vincitori e record.
+- **Dati:** `src/data/f1-circuits.json`, `src/lib/circuit-map.ts`, Jolpica risultati circuito;
+  verificare endpoint `circuits/{id}/results/` e salvarne una fixture.
+- **Progetto:** route `/circuits/[circuitId]` (o per stagione) con località, coordinate,
+  mappa già esistente, lista ultime edizioni con vincitore/pole/giro veloce. Link da
+  calendario e pagina gara. Cache lunga sullo storico.
+- **File:** `src/app/circuits/[circuitId]/page.tsx`, `src/components/circuit-history.tsx`,
+  `src/lib/circuit-map.ts`, provider Jolpica.
+- **Test/DoD:** test id non valido → 404, fixture reale, mappa con fallback accessibile
+  (testo alternativo), E2E dal calendario.
+- **Sforzo/rischi:** M; alcuni circuiti hanno id/storia incoerenti → normalizzare e fallback.
+
+#### A10 — Timeline strategia/pit
+
+- **Obiettivo:** rendere leggibile la strategia gomme e le soste durante la gara.
+- **Dati:** OpenF1 `stints`/`pit` (2023+) e, in live, F1 SignalR; già presenti in
+  `race-extras.tsx`.
+- **Progetto:** componente timeline per pilota con stint colorati per mescola
+  (`src/lib/compounds.ts`), marker pit, legenda e filtro piloti; vista tabellare accessibile
+  e scroll orizzontale mobile. Riusare i dati extras esistenti, niente nuove richieste se
+  già caricate.
+- **File:** `src/components/strategy-timeline.tsx`, `src/components/race-extras.tsx`,
+  `src/lib/compounds.ts`.
+- **Test/DoD:** test rendering con fixture stints/pit, colori con contrasto adeguato,
+  stato vuoto/parziale (dati mancanti), E2E gara 2023+.
+- **Sforzo/rischi:** M; dati OpenF1 assenti o parziali → degrado, non errori.
+
+#### A11 — PWA e offline base
+
+- **Obiettivo:** installabile su desktop/mobile e consultabile offline per lo storico.
+- **Dati:** nessuna API; cache dei contenuti già renderizzati.
+- **Progetto:** `manifest.ts` (icone, tema), service worker per cache stale-while-revalidate
+  delle pagine storiche e degli asset; **escludere** `/live` e `/api/live/*` dalla cache.
+  Pagina offline statica e banner "dati non aggiornati". Nessuna nuova dipendenza se si
+  scrive un SW minimale; altrimenti motivare in Decision log.
+- **File:** `src/app/manifest.ts`, `public/sw.js` o generazione dedicata,
+  `src/app/offline/page.tsx`, registrazione client.
+- **Test/DoD:** build verde, test manuale offline su pagina storica, `/live` sempre in rete,
+  nessuna cache di risposte autenticate.
+- **Sforzo/rischi:** M; rischio cache stale → versioning del SW e strategia per route.
+
+#### A12 — Confronto giri/telemetria base
+
+- **Obiettivo:** confrontare i tempi giro e, dove disponibile, speed/throttle di due piloti.
+- **Dati:** OpenF1 `laps`, `car_data` (2023+); durante il live richiede auth a pagamento.
+  **Attenzione:** la telemetria avanzata è fuori scope; tenere solo grafici semplici e
+  dichiarare i limiti.
+- **Progetto:** route server `/api/sessions/.../compare` con cache e limiter stretto;
+  seleziona giro/piloti, grafico delta tempi e (opzionale) speed normalizzata. Degrado
+  esplicito se 401/403 OpenF1. Caricamento solo on-demand.
+- **File:** `src/providers/openf1/*`, `src/app/api/**/compare/route.ts`,
+  `src/components/lap-comparison.tsx`.
+- **Test/DoD:** fixture reali, test mapper/route, gestione 401 → messaggio "richiede accesso",
+  nessuna chiamata dal client alle API esterne.
+- **Sforzo/rischi:** L; payload grandi e quota OpenF1 → limitare campioni e giri.
+
+#### A13 — Race control filtrabile
+
+- **Obiettivo:** filtrare messaggi direzione gara e bandiere per tipo/pilota/sessione.
+- **Dati:** F1 live/OpenF1 race control già disponibili in `race-extras.tsx`.
+- **Progetto:** filtri client-side (categoria, bandiera, driver, solo ultimi N), ricerca
+  testuale e contatore risultati, con `aria-live` sugli aggiornamenti. Mantenere il feed
+  ordinato e virtualizzare se cresce molto.
+- **File:** `src/components/race-control-feed.tsx`, `src/app/live/page.tsx`,
+  `src/components/race-extras.tsx`.
+- **Test/DoD:** test filtri e stato vuoto, test accessibilità dei controlli, E2E live in
+  replay.
+- **Sforzo/rischi:** S; attenzione a non perdere l'auto-scroll durante i filtri.
+
+#### A14 — Meteo storico e condizioni
+
+- **Obiettivo:** mostrare condizioni meteo di sessione/gara e influenzare la lettura della strategia.
+- **Dati:** OpenF1 `weather` (2023+), già usato negli extras; cache breve.
+- **Progetto:** riepilogo (aria, pista, umidità, pioggia, vento) con iconografia accessibile
+  e mini-grafico; integrazione nella pagina gara e nella timeline strategia. Etichette
+  testuali oltre al colore.
+- **File:** `src/components/weather-summary.tsx`, `src/components/race-extras.tsx`,
+  `src/providers/openf1/mapper.ts`.
+- **Test/DoD:** fixture weather reale, test unità/etichette, contrasto e `aria-label`,
+  degrado se assente.
+- **Sforzo/rischi:** M; dati non disponibili per gare pre-2023 → nascondere la sezione.
+
+#### A15 — SEO, sitemap e structured data
+
+- **Obiettivo:** indicizzazione corretta di stagioni, gare, piloti e team.
+- **Dati:** contenuti già presenti; nessuna nuova fonte.
+- **Progetto:** `sitemap.ts` e `robots.ts` con URL canonici, `metadataBase`, JSON-LD
+  (`SportsEvent` per gara, `Person`/`SportsTeam` per entità) e breadcrumb strutturati.
+  Attenzione a non esporre pagine con errori o dati incompleti.
+- **File:** `src/app/sitemap.ts`, `src/app/robots.ts`, `src/lib/seo.ts`, pagine route.
+- **Test/DoD:** test generazione sitemap/JSON-LD, build verde, validazione con
+  Rich Results Test manuale, canonical corretti.
+- **Sforzo/rischi:** S; sito su Vercel → verificare dominio di produzione e `metadataBase`.
+
+#### A16 — Qualità continua (axe, visual, coverage)
+
+- **Obiettivo:** rendere automatici gli standard già raggiunti (Lighthouse 100, E2E, coverage).
+- **Progetto:** aggiungere audit `@axe-core/playwright` nelle pagine principali E2E,
+  screenshot di regressione visiva (Playwright `toHaveScreenshot`) per home/gara/classifiche,
+  e coverage per gruppo (`src/domain`, `providers/jolpica`, `providers/openf1`) invece della
+  sola soglia globale. Aggiornare CI con artifact dei report.
+- **File:** `playwright.config.ts`, `tests/e2e/*.spec.ts`, `vitest.config.mts`,
+  `.github/workflows/ci.yml`.
+- **Test/DoD:** CI verde, nessuna violazione axe `serious`/`critical`, baseline screenshot
+  stabile, soglie per gruppo rispettate.
+- **Sforzo/rischi:** M; screenshot sensibili a font/OS → baseline in container o tolleranza.
+
+---
+
+## 8. PROMPT DI AVVIO SESSIONE
 
 Incolla a inizio sessione:
 

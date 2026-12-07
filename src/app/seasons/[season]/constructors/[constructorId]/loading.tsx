@@ -1,6 +1,12 @@
+import { createTranslator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
+
 const SKELETON_ROWS = 8;
 
-export default function ConstructorLoading() {
+export default async function ConstructorLoading() {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
+
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <div className="animate-pulse">
@@ -31,7 +37,7 @@ export default function ConstructorLoading() {
         </div>
       </div>
       <p role="status" className="sr-only">
-        Caricamento del costruttore
+        {t("loading.constructor")}
       </p>
     </div>
   );

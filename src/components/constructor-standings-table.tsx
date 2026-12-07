@@ -3,10 +3,11 @@
 import Link from "next/link";
 
 import type { ConstructorStanding } from "@/domain";
-import { formatPoints } from "@/lib/format";
+import { formatNationality, formatPoints } from "@/lib/format";
 
 import { StandingsPosition } from "./standings-position";
 import { TableEmptyState } from "./table-empty-state";
+import { useI18n } from "./i18n-provider";
 
 export function ConstructorStandingsTable({
   constructors,
@@ -15,47 +16,49 @@ export function ConstructorStandingsTable({
   constructors: readonly ConstructorStanding[];
   season: number;
 }) {
+  const { locale, t } = useI18n();
+
   if (constructors.length === 0) {
-    return (
-      <TableEmptyState message="Nessuna classifica costruttori per questa stagione." />
-    );
+    return <TableEmptyState message={t("standings.constructorsEmpty")} />;
   }
 
   return (
     <>
       <p className="text-subtle dark:text-subtle mb-2 text-xs md:hidden">
-        Scorri per vedere tutte le colonne.
+        {t("common.scrollColumns")}
       </p>
       <div
         role="region"
-        aria-label="Classifica costruttori"
+        aria-label={t("standings.constructorsAria")}
         tabIndex={0}
         className="border-line bg-surface focus-visible:outline-accent overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <table className="text-ink w-full min-w-[640px] text-left text-sm">
-          <caption className="sr-only">Classifica costruttori</caption>
+          <caption className="sr-only">
+            {t("standings.constructorsCaption")}
+          </caption>
           <thead className="border-line bg-surface-muted text-subtle border-b text-[11px] tracking-[0.08em] uppercase">
             <tr>
               <th scope="col" className="w-20 px-4 py-3 font-semibold">
-                Pos.
+                {t("table.positionShort")}
               </th>
               <th scope="col" className="w-48 px-4 py-3 font-semibold">
-                Costruttore
+                {t("table.constructor")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Nazionalità
+                {t("table.nationality")}
               </th>
               <th
                 scope="col"
                 className="w-16 px-4 py-3 text-right font-semibold"
               >
-                Punti
+                {t("table.points")}
               </th>
               <th
                 scope="col"
                 className="w-24 px-4 py-3 text-right font-semibold"
               >
-                Vittorie
+                {t("table.wins")}
               </th>
             </tr>
           </thead>
@@ -85,10 +88,13 @@ export function ConstructorStandingsTable({
                   </div>
                 </td>
                 <td className="text-muted px-4 py-3">
-                  {standing.constructor.nationality ?? "—"}
+                  {formatNationality(
+                    standing.constructor.nationality,
+                    locale,
+                  ) ?? "—"}
                 </td>
                 <td className="text-ink px-4 py-3 text-right font-semibold tabular-nums dark:text-white">
-                  {formatPoints(standing.points)}
+                  {formatPoints(standing.points, locale)}
                 </td>
                 <td className="text-muted px-4 py-3 text-right tabular-nums">
                   {standing.wins}

@@ -38,7 +38,7 @@ export async function GET(
         throw new ApiError(
           503,
           "upstream_auth_required",
-          "OpenF1 limita l'accesso ai dati anche storici durante una sessione live. Riprova al termine della sessione; se hai un account OpenF1, configura OPENF1_USERNAME e OPENF1_PASSWORD in .env.local.",
+          "OpenF1 blocks access to even historical data during a live session. Try again after the session ends; if you have an OpenF1 account, set OPENF1_USERNAME and OPENF1_PASSWORD in .env.local.",
         );
       }
       throw error;

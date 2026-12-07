@@ -10,8 +10,11 @@ import type {
   RaceExtras,
 } from "@/providers/openf1/types";
 import { compoundClasses } from "@/lib/compounds";
+import { formatCountry } from "@/lib/format";
+import type { Locale, MessageKey, Translate } from "@/lib/i18n";
 
 import { SectionHeading } from "./ui/section-heading";
+import { useI18n } from "./i18n-provider";
 
 interface RaceExtrasProps {
   season: number;
@@ -61,29 +64,46 @@ function formatDuration(seconds: number | null): string {
   return `${seconds.toFixed(1)} s`;
 }
 
-const sessionTypeLabels: Record<string, string> = {
-  race: "Gara",
-  qualifying: "Qualifica",
-  practice: "Prove libere",
-  sprint: "Sprint",
-  "sprint shootout": "Sprint Shootout",
-  "sprint qualifying": "Sprint Qualifying",
+const sessionTypeKeys: Record<string, MessageKey> = {
+  race: "session.race",
+  qualifying: "session.qualifying",
+  practice: "session.practice",
+  "practice 1": "session.firstPractice",
+  "practice 2": "session.secondPractice",
+  "practice 3": "session.thirdPractice",
+  "first practice": "session.firstPractice",
+  "second practice": "session.secondPractice",
+  "third practice": "session.thirdPractice",
+  sprint: "session.sprint",
+  "sprint shootout": "session.sprintShootout",
+  "sprint qualifying": "session.sprintQualifying",
 };
 
-function formatSessionType(type: string): string {
-  return sessionTypeLabels[type.trim().toLowerCase()] ?? type;
+function formatSessionType(type: string, t: Translate): string {
+  const key = sessionTypeKeys[type.trim().toLowerCase()];
+  return key === undefined ? type : t(key);
 }
 
-function formatSessionTitle(name: string, type: string): string {
-  const sessionName = name.trim();
+function formatSessionTitle(
+  name: string,
+  type: string,
+  t: Translate,
+): string {
+  const localizedName = formatSessionType(name, t);
   const sessionType = type.trim();
   if (!sessionType) {
-    return sessionName;
+    return localizedName;
   }
-  if (sessionName.toLowerCase() === sessionType.toLowerCase()) {
-    return formatSessionType(sessionType);
+  const localizedType = formatSessionType(sessionType, t);
+  const normalizedName = localizedName.toLowerCase();
+  const normalizedType = localizedType.toLowerCase();
+  if (
+    normalizedName === normalizedType ||
+    normalizedName.startsWith(`${normalizedType} `)
+  ) {
+    return localizedName;
   }
-  return `${sessionName} · ${formatSessionType(sessionType)}`;
+  return `${localizedName} · ${localizedType}`;
 }
 
 function formatLocation(...values: Array<string | null>): string {
@@ -137,7 +157,11 @@ function formatGap(value: number | string | null): string {
   return value;
 }
 
-function formatDateTime(value: string | null): string {
+function intlLocale(locale: Locale): string {
+  return locale === "en" ? "en-GB" : "it-IT";
+}
+
+function formatDateTime(value: string | null, locale: Locale): string {
   if (value === null) {
     return "—";
   }
@@ -145,7 +169,7 @@ function formatDateTime(value: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString("it-IT", {
+  return date.toLocaleString(intlLocale(locale), {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -153,12 +177,12 @@ function formatDateTime(value: string | null): string {
   });
 }
 
-function formatTime(value: string): string {
+function formatTime(value: string, locale: Locale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleTimeString("it-IT", {
+  return date.toLocaleTimeString(intlLocale(locale), {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -259,20 +283,21 @@ function computePositionEvolution(extras: RaceExtras): PositionEvolution[] {
     .sort((left, right) => left.last - right.last);
 }
 
-function resultStatus(result: OpenF1SessionResult): string {
+function resultStatus(result: OpenF1SessionResult, t: Translate): string {
   if (result.dsq) {
-    return "Squalificato";
+    return t("extras.statusDisqualified");
   }
   if (result.dns) {
-    return "Non partito";
+    return t("extras.statusNotStarted");
   }
   if (result.dnf) {
-    return "Ritirato";
+    return t("extras.statusRetired");
   }
-  return "Classificato";
+  return t("extras.statusClassified");
 }
 
 export function RaceExtras({ season, round }: RaceExtrasProps) {
+  const { t, locale } = useI18n();
   const [state, setState] = useState<ExtrasState>({
     status: "loading",
     extras: null,
@@ -298,12 +323,12 @@ export function RaceExtras({ season, round }: RaceExtrasProps) {
           let message = `HTTP ${response.status}`;
           try {
             const body: unknown = await response.json();
-            if (
-              isRecord(body) &&
-              isRecord(body.error) &&
-              typeof body.error.message === "string"
-            ) {
-              message = body.error.message;
+            if (isRecord(body) && isRecord(body.error)) {
+              if (body.error.code === "upstream_auth_required") {
+                message = t("extras.authRequired");
+              } else if (typeof body.error.message === "string") {
+                message = body.error.message;
+              }
             }
           } catch {
             // Keep the status-based fallback when the body is not JSON.
@@ -330,7 +355,7 @@ export function RaceExtras({ season, round }: RaceExtrasProps) {
           error:
             error instanceof Error
               ? error.message
-              : "Errore nel caricamento dei dati aggiuntivi",
+              : t("extras.errorFallback"),
         });
       }
     }
@@ -340,7 +365,7 @@ export function RaceExtras({ season, round }: RaceExtrasProps) {
     return () => {
       active = false;
     };
-  }, [season, round, attempt]);
+  }, [season, round, attempt, t]);
 
   if (season < 2023) {
     return null;
@@ -354,21 +379,21 @@ export function RaceExtras({ season, round }: RaceExtrasProps) {
     >
       <SectionHeading
         id="race-extras-title"
-        eyebrow="Approfondimenti"
-        title="Dati aggiuntivi"
-        description="Strategia, giri, pit stop, meteo, direzione gara e radio · OpenF1"
+        eyebrow={t("extras.eyebrow")}
+        title={t("extras.title")}
+        description={t("extras.description")}
       />
 
       {state.status === "loading" ? (
         <div className="border-line bg-surface text-muted mt-4 flex items-center gap-3 rounded-2xl border px-4 py-6 text-sm shadow-sm">
           <span className="border-line-strong border-t-accent inline-block size-5 animate-spin rounded-full border-2" />
-          Caricamento dati aggiuntivi…
+          {t("extras.loading")}
         </div>
       ) : null}
 
       {state.status === "unavailable" ? (
         <p className="border-line bg-surface text-muted mt-4 rounded-2xl border px-4 py-6 text-sm shadow-sm">
-          Dati aggiuntivi non disponibili per questa gara.
+          {t("extras.unavailable")}
         </p>
       ) : null}
 
@@ -377,25 +402,33 @@ export function RaceExtras({ season, round }: RaceExtrasProps) {
           role="status"
           className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
         >
-          <p>Impossibile caricare i dati aggiuntivi: {state.error}</p>
+          <p>{t("extras.error", { message: state.error })}</p>
           <button
             type="button"
             onClick={() => setAttempt((value) => value + 1)}
             className="mt-3 inline-flex rounded-full border border-amber-400 bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:border-amber-800 dark:bg-amber-900 dark:text-amber-100 dark:hover:bg-amber-800"
           >
-            Riprova
+            {t("common.retry")}
           </button>
         </div>
       ) : null}
 
       {state.status === "ready" ? (
-        <ExtrasContent extras={state.extras} />
+        <ExtrasContent extras={state.extras} locale={locale} t={t} />
       ) : null}
     </section>
   );
 }
 
-function ExtrasContent({ extras }: { extras: RaceExtras }) {
+function ExtrasContent({
+  extras,
+  locale,
+  t,
+}: {
+  extras: RaceExtras;
+  locale: Locale;
+  t: Translate;
+}) {
   const stintsByDriver = groupStints(extras.stints);
   const latestWeather = extras.weather.at(-1) ?? null;
   const weatherTimeline = extras.weather.slice(-6);
@@ -413,27 +446,27 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
     <div className="mt-4 space-y-6">
       <div className="border-line bg-surface rounded-2xl border px-4 py-3 text-sm shadow-sm">
         <p className="text-ink font-semibold">
-          {formatSessionTitle(extras.session.name, extras.session.type)}
+          {formatSessionTitle(extras.session.name, extras.session.type, t)}
         </p>
         <p className="text-muted mt-0.5 text-xs">
           {formatLocation(
             extras.session.circuit,
             extras.session.location,
-            extras.session.country,
+            formatCountry(extras.session.country, locale),
           )}{" "}
-          · {formatDateTime(extras.session.dateStart)} –{" "}
-          {formatDateTime(extras.session.dateEnd)}
+          · {formatDateTime(extras.session.dateStart, locale)} –{" "}
+          {formatDateTime(extras.session.dateEnd, locale)}
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Strategia gomme
+            {t("extras.strategy")}
           </h3>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {stintsByDriver.size === 0 ? (
-              <p className="text-muted text-sm">Nessun dato sulle gomme.</p>
+              <p className="text-muted text-sm">{t("extras.noTyre")}</p>
             ) : (
               [...stintsByDriver.entries()].map(([driverNumber, stints]) => (
                 <div
@@ -447,14 +480,28 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                     <span
                       key={`${driverNumber}-${stint.stintNumber}`}
                       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${compoundClasses(stint.compound)}`}
-                      title={`Stint ${stint.stintNumber} · giri ${stint.lapStart}–${stint.lapEnd ?? "?"} · età iniziale ${stint.tyreAgeAtStart ?? "?"} giri`}
+                      title={t("extras.stintTitle", {
+                        stint: stint.stintNumber,
+                        start: stint.lapStart,
+                        end: stint.lapEnd ?? "?",
+                        age: stint.tyreAgeAtStart ?? "?",
+                      })}
                     >
                       {stint.compound ?? "?"} ·{" "}
                       {stint.lapEnd === null
-                        ? `${stint.lapStart}+`
-                        : stint.lapEnd - stint.lapStart + 1}
+                        ? t("extras.stintOpenEnd", {
+                            stint: stint.stintNumber,
+                            start: stint.lapStart,
+                            age: stint.tyreAgeAtStart ?? "?",
+                          })
+                        : t("extras.stintTitle", {
+                            stint: stint.stintNumber,
+                            start: stint.lapStart,
+                            end: stint.lapEnd,
+                            age: stint.tyreAgeAtStart ?? "?",
+                          })}
                       {stint.tyreAgeAtStart !== null && stint.tyreAgeAtStart > 0
-                        ? ` · età ${stint.tyreAgeAtStart}`
+                        ? t("extras.stintAge", { age: stint.tyreAgeAtStart })
                         : ""}
                     </span>
                   ))}
@@ -466,15 +513,15 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Meteo
+            {t("extras.weather")}
           </h3>
           {latestWeather === null ? (
-            <p className="text-muted mt-3 text-sm">Nessun dato meteo.</p>
+            <p className="text-muted mt-3 text-sm">{t("extras.noWeather")}</p>
           ) : (
             <>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <dt className="text-muted">Aria</dt>
+                  <dt className="text-muted">{t("extras.air")}</dt>
                   <dd className="font-semibold tabular-nums">
                     {latestWeather.airTemperature === null
                       ? "—"
@@ -482,7 +529,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Pista</dt>
+                  <dt className="text-muted">{t("extras.track")}</dt>
                   <dd className="font-semibold tabular-nums">
                     {latestWeather.trackTemperature === null
                       ? "—"
@@ -490,7 +537,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Umidità</dt>
+                  <dt className="text-muted">{t("extras.humidity")}</dt>
                   <dd className="font-semibold tabular-nums">
                     {latestWeather.humidity === null
                       ? "—"
@@ -498,7 +545,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Vento</dt>
+                  <dt className="text-muted">{t("extras.wind")}</dt>
                   <dd className="font-semibold tabular-nums">
                     {latestWeather.windSpeed === null
                       ? "—"
@@ -509,13 +556,15 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Pioggia</dt>
+                  <dt className="text-muted">{t("extras.rain")}</dt>
                   <dd className="font-semibold">
-                    {latestWeather.rainfall ? "Sì" : "No"}
+                    {latestWeather.rainfall
+                      ? t("extras.rainYes")
+                      : t("extras.rainNo")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Pressione</dt>
+                  <dt className="text-muted">{t("extras.pressure")}</dt>
                   <dd className="font-semibold tabular-nums">
                     {latestWeather.pressure === null
                       ? "—"
@@ -528,10 +577,10 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                   <table className="w-full min-w-[280px] text-left text-xs">
                     <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                       <tr>
-                        <th className="py-1 pr-2">Ora</th>
-                        <th className="py-1 pr-2 text-right">Aria</th>
-                        <th className="py-1 pr-2 text-right">Pista</th>
-                        <th className="py-1 text-right">Pioggia</th>
+                        <th className="py-1 pr-2">{t("extras.time")}</th>
+                        <th className="py-1 pr-2 text-right">{t("extras.air")}</th>
+                        <th className="py-1 pr-2 text-right">{t("extras.track")}</th>
+                        <th className="py-1 text-right">{t("extras.rain")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -541,7 +590,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                           className="border-line border-t"
                         >
                           <td className="py-1 pr-2 tabular-nums">
-                            {formatTime(sample.date)}
+                            {formatTime(sample.date, locale)}
                           </td>
                           <td className="py-1 pr-2 text-right tabular-nums">
                             {sample.airTemperature === null
@@ -554,7 +603,9 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                               : `${sample.trackTemperature.toFixed(1)}°`}
                           </td>
                           <td className="py-1 text-right">
-                            {sample.rainfall ? "Sì" : "No"}
+                            {sample.rainfall
+                              ? t("extras.rainYes")
+                              : t("extras.rainNo")}
                           </td>
                         </tr>
                       ))}
@@ -568,23 +619,20 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Pit stop
+            {t("extras.pitStops")}
           </h3>
           {extras.pitStops.length === 0 ? (
-            <p className="text-muted mt-3 text-sm">
-              Nessun pit stop registrato.
-            </p>
+            <p className="text-muted mt-3 text-sm">{t("extras.noPitStops")}</p>
           ) : (
             <div className="mt-3 max-h-64 overflow-auto">
               <table className="w-full min-w-[320px] text-left text-sm">
                 <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                   <tr>
-                    <th className="py-1 pr-3">Pilota</th>
-                    <th className="py-1 pr-3 text-right">Giro</th>
-                    <th className="py-1 pr-3 text-right">Pit</th>
-                    <th className="py-1 pr-3 text-right">Corsia</th>
-                    <th className="py-1 pr-3 text-right">Sosta</th>
-                    <th className="py-1 text-right">Ora</th>
+                    <th className="py-1 pr-3">{t("extras.lap")}</th>
+                    <th className="py-1 pr-3 text-right">{t("extras.lane")}</th>
+                    <th className="py-1 pr-3 text-right">{t("extras.stop")}</th>
+                    <th className="py-1 pr-3 text-right">{t("extras.lane")}</th>
+                    <th className="py-1 text-right">{t("extras.time")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -605,11 +653,8 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                       <td className="py-1.5 pr-3 text-right tabular-nums">
                         {formatDuration(stop.laneDuration)}
                       </td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums">
-                        {formatDuration(stop.stopDuration)}
-                      </td>
                       <td className="py-1.5 text-right tabular-nums">
-                        {formatTime(stop.date)}
+                        {formatTime(stop.date, locale)}
                       </td>
                     </tr>
                   ))}
@@ -621,11 +666,11 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Direzione gara
+            {t("extras.raceControl")}
           </h3>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {extras.raceControl.length === 0 ? (
-              <p className="text-muted text-sm">Nessun messaggio.</p>
+              <p className="text-muted text-sm">{t("extras.noMessages")}</p>
             ) : (
               extras.raceControl.map((message, index) => (
                 <div
@@ -634,7 +679,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                 >
                   <p className="text-muted flex flex-wrap items-center gap-2 text-xs">
                     {message.lap !== null ? (
-                      <span className="font-mono">G{message.lap}</span>
+                      <span className="font-mono">{t("live.lapShort", { lap: message.lap })}</span>
                     ) : null}
                     <span className="bg-surface-muted text-muted rounded px-1.5 py-0.5 font-semibold uppercase">
                       {message.category}
@@ -653,7 +698,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                       </span>
                     ) : null}
                     <span className="tabular-nums">
-                      {formatTime(message.date)}
+                      {formatTime(message.date, locale)}
                     </span>
                   </p>
                   <p className="mt-0.5">{message.message}</p>
@@ -665,11 +710,11 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Team radio
+            {t("extras.teamRadio")}
           </h3>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {extras.teamRadio.length === 0 ? (
-              <p className="text-muted text-sm">Nessuna radio disponibile.</p>
+              <p className="text-muted text-sm">{t("extras.noRadio")}</p>
             ) : (
               extras.teamRadio.map((radio, index) => (
                 <div
@@ -681,7 +726,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                       {driverLabel(extras.drivers, radio.driverNumber)}
                     </span>
                     <span className="text-muted ml-2 text-xs tabular-nums">
-                      {formatTime(radio.date)}
+                      {formatTime(radio.date, locale)}
                     </span>
                   </div>
                   <a
@@ -690,7 +735,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                     rel="noreferrer"
                     className="text-red-600 hover:underline dark:text-red-400"
                   >
-                    Ascolta
+                    {t("extras.listen")}
                   </a>
                 </div>
               ))
@@ -700,10 +745,10 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Sorpassi e ritiri
+            {t("extras.overtakesTitle")}
           </h3>
           <p className="text-muted mt-3 text-sm">
-            {extras.overtakes.length} sorpassi registrati.
+            {t("extras.overtakesCount", { count: extras.overtakes.length })}
           </p>
           {extras.overtakes.length > 0 ? (
             <ul className="text-muted mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
@@ -715,17 +760,18 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                       overtake.overtakingDriverNumber,
                     )}
                   </span>{" "}
-                  ha superato{" "}
-                  <span className="font-semibold">
-                    {driverLabel(
+                  {t("extras.overtakeLine", {
+                    from: driverLabel(
+                      extras.drivers,
+                      overtake.overtakingDriverNumber,
+                    ),
+                    to: driverLabel(
                       extras.drivers,
                       overtake.overtakenDriverNumber,
-                    )}
-                  </span>{" "}
-                  per la P{overtake.position} ·{" "}
-                  <span className="tabular-nums">
-                    {formatTime(overtake.date)}
-                  </span>
+                    ),
+                    position: overtake.position,
+                    time: formatTime(overtake.date, locale),
+                  })}
                 </li>
               ))}
             </ul>
@@ -738,15 +784,15 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                     {driverLabel(extras.drivers, result.driverNumber)}
                   </span>
                   {result.dsq
-                    ? " · squalificato"
+                    ? t("extras.disqualifiedLower")
                     : result.dns
-                      ? " · non partito"
-                      : " · ritirato"}
+                    ? t("extras.notStartedLower")
+                    : t("extras.retiredLower")}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-muted mt-2 text-sm">Nessun ritiro.</p>
+            <p className="text-muted mt-2 text-sm">{t("extras.noRetirements")}</p>
           )}
         </section>
       </div>
@@ -754,21 +800,21 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
       {extras.results.length > 0 ? (
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Classifica della sessione
+            {t("extras.sessionResults")}
           </h3>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                 <tr>
-                  <th className="py-1 pr-3">Pos</th>
-                  <th className="py-1 pr-3">Pilota</th>
-                  <th className="py-1 pr-3">Team</th>
-                  <th className="py-1 pr-3 text-right">Giri</th>
-                  <th className="py-1 pr-3 text-right">Punti</th>
-                  <th className="py-1 pr-3 text-right">Tempo</th>
-                  <th className="py-1 pr-3 text-right">Distacco</th>
-                  <th className="py-1 pr-3 text-right">Intervallo</th>
-                  <th className="py-1">Stato</th>
+                  <th className="py-1 pr-3">{t("table.position")}</th>
+                  <th className="py-1 pr-3">{t("table.driver")}</th>
+                  <th className="py-1 pr-3">{t("table.team")}</th>
+                  <th className="py-1 pr-3 text-right">{t("table.laps")}</th>
+                  <th className="py-1 pr-3 text-right">{t("table.points")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colBestLap")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colAverage")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colTopSpeed")}</th>
+                  <th className="py-1">{t("table.status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -830,7 +876,7 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
                           latestInterval.get(result.driverNumber) ?? null,
                         )}
                       </td>
-                      <td className="py-1.5">{resultStatus(result)}</td>
+                      <td className="py-1.5">{resultStatus(result, t)}</td>
                     </tr>
                   );
                 })}
@@ -843,18 +889,18 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
       {pace.length > 0 ? (
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Passo gara
+            {t("extras.pace")}
           </h3>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                 <tr>
-                  <th className="py-1 pr-3">Pos</th>
-                  <th className="py-1 pr-3">Pilota</th>
-                  <th className="py-1 pr-3 text-right">Miglior giro</th>
-                  <th className="py-1 pr-3 text-right">Media</th>
-                  <th className="py-1 pr-3 text-right">Giri</th>
-                  <th className="py-1 text-right">Vmax</th>
+                  <th className="py-1 pr-3">{t("table.position")}</th>
+                  <th className="py-1 pr-3">{t("table.driver")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colBestLap")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colAverage")}</th>
+                  <th className="py-1 pr-3 text-right">{t("common.laps")}</th>
+                  <th className="py-1 text-right">{t("extras.colTopSpeed")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -898,16 +944,16 @@ function ExtrasContent({ extras }: { extras: RaceExtras }) {
       {positionEvolution.length > 0 ? (
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Evoluzione posizioni
+            {t("extras.positionEvolution")}
           </h3>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[420px] text-left text-sm">
               <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                 <tr>
-                  <th className="py-1 pr-3">Pilota</th>
-                  <th className="py-1 pr-3 text-right">Iniziale</th>
-                  <th className="py-1 pr-3 text-right">Finale</th>
-                  <th className="py-1 pr-3 text-right">Variazioni</th>
+                  <th className="py-1 pr-3">{t("table.driver")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colInitial")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colFinal")}</th>
+                  <th className="py-1 pr-3 text-right">{t("extras.colChanges")}</th>
                 </tr>
               </thead>
               <tbody>

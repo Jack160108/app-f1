@@ -1,19 +1,24 @@
 import Link from "next/link";
 
 import { StatePanel } from "@/components/ui/state-panel";
+import { createTranslator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 
-export default function RaceNotFound() {
+export default async function RaceNotFound() {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
+
   return (
     <StatePanel
       eyebrow="404"
-      title="Gara non trovata"
-      description="La gara richiesta non esiste nel calendario di questa stagione."
+      title={t("race.notFoundTitle")}
+      description={t("race.notFoundDescription")}
       action={
         <Link
           href="/"
           className="bg-accent text-accent-contrast hover:bg-accent-strong focus-visible:outline-accent rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          Vai al calendario
+          {t("common.goToCalendar")}
         </Link>
       }
     />

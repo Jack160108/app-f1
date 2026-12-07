@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import type { LivePosition } from "@/domain";
 import { pointAtProgress, type CircuitMap } from "@/lib/circuit-map";
 
+import { useI18n } from "./i18n-provider";
+
 interface LiveTrackMapProps {
   track: CircuitMap | null;
   positions: LivePosition[];
@@ -12,6 +14,7 @@ interface LiveTrackMapProps {
 }
 
 export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps) {
+  const { t } = useI18n();
   const carPoints = useMemo(() => {
     if (!track) return [];
     return positions
@@ -42,8 +45,8 @@ export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps)
         role="status"
         aria-live="polite"
       >
-        <p className="font-medium">Tracciato non disponibile per questo circuito</p>
-        <p className="text-sm mt-1">I dati di posizione sono comunque visibili nella classifica sotto.</p>
+        <p className="font-medium">{t("map.unavailableTitle")}</p>
+        <p className="text-sm mt-1">{t("map.unavailableDescription")}</p>
       </div>
     );
   }
@@ -51,7 +54,7 @@ export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps)
   return (
     <figure className="relative" aria-labelledby="track-map-title">
       <figcaption id="track-map-title" className="sr-only">
-        Mappa del tracciato con posizioni stimate
+        {t("map.caption")}
       </figcaption>
       <div
         className="bg-surface rounded-2xl border border-line overflow-hidden"
@@ -62,7 +65,7 @@ export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps)
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full"
           role="img"
-          aria-label={connected ? "Mappa live del tracciato con posizioni stimate" : "Mappa del tracciato (dati non live)"}
+          aria-label={connected ? t("map.ariaLive") : t("map.ariaStatic")}
         >
           <defs>
             <marker
@@ -136,9 +139,9 @@ export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps)
               </text>
               <title>
                 P{car.position} {car.code}
-                {car.inPit && " · Pit"}
-                {car.retired && " · Ritirato"}
-                {car.stopped && " · Stop"}
+                {car.inPit && ` · ${t("map.pitTitle")}`}
+                {car.retired && ` · ${t("map.retiredTitle")}`}
+                {car.stopped && ` · ${t("map.stopTitle")}`}
               </title>
             </g>
           ))}
@@ -149,14 +152,14 @@ export function LiveTrackMap({ track, positions, connected }: LiveTrackMapProps)
             className="bg-surface/90 backdrop-blur text-muted px-2 py-1 rounded text-[10px] font-mono tabular-nums"
             aria-live="polite"
           >
-            {positions.length} piloti
+            {t("map.positionsCount", { count: positions.length })}
           </span>
         </div>
       </div>
 
       <p className="mt-2 text-muted text-xs text-center">
-        Posizioni stimate dal timing ufficiale, non coordinate GPS.{" "}
-        <span className="font-semibold">La classifica è la fonte autorevole.</span>
+        {t("map.footnote")}{" "}
+        <span className="font-semibold">{t("map.footnoteStrong")}</span>
       </p>
     </figure>
   );

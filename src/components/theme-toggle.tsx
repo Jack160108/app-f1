@@ -1,5 +1,7 @@
 "use client";
 
+import { useI18n } from "./i18n-provider";
+
 const THEME_STORAGE_KEY = "pitwall-theme";
 
 function applyTheme(theme: "light" | "dark") {
@@ -12,6 +14,8 @@ function applyTheme(theme: "light" | "dark") {
 }
 
 export function ThemeToggle() {
+  const { t } = useI18n();
+
   function handleToggle() {
     const isDark = document.documentElement.classList.contains("dark");
     applyTheme(isDark ? "light" : "dark");
@@ -21,8 +25,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={handleToggle}
-      aria-label="Cambia tema chiaro/scuro"
-      title="Cambia tema"
+      aria-label={t("header.themeToggle")}
+      title={t("header.themeTitle")}
       className="border-line text-muted hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-accent inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <MoonIcon className="size-4 dark:hidden" />

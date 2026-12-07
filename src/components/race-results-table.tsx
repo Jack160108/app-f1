@@ -1,8 +1,11 @@
+"use client";
+
 import type { RaceResult } from "@/domain";
 import { formatDriverName, formatPoints, formatRaceStatus } from "@/lib/format";
 import { findFastestLapDriverId } from "@/lib/results";
 
 import { TableEmptyState } from "./table-empty-state";
+import { useI18n } from "./i18n-provider";
 
 interface RaceResultsTableProps {
   results: readonly RaceResult[];
@@ -15,6 +18,8 @@ export function RaceResultsTable({
   caption,
   emptyMessage,
 }: RaceResultsTableProps) {
+  const { locale, t } = useI18n();
+
   if (results.length === 0) {
     return <TableEmptyState message={emptyMessage} />;
   }
@@ -37,28 +42,28 @@ export function RaceResultsTable({
                 scope="col"
                 className="w-14 px-3 py-3 text-center font-semibold"
               >
-                Pos
+                {t("table.position")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Pilota
+                {t("table.driver")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Team
+                {t("table.team")}
               </th>
               <th scope="col" className="px-3 py-3 text-right font-semibold">
-                Griglia
+                {t("table.grid")}
               </th>
               <th scope="col" className="px-3 py-3 text-right font-semibold">
-                Giri
+                {t("table.laps")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Tempo / Distacco
+                {t("table.timeGap")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Stato
+                {t("table.status")}
               </th>
               <th scope="col" className="px-3 py-3 text-right font-semibold">
-                Punti
+                {t("table.points")}
               </th>
             </tr>
           </thead>
@@ -97,15 +102,19 @@ export function RaceResultsTable({
                           {result.driver.code}
                         </span>
                       ) : null}
-                      {isFastest ? <FastestLapBadge /> : null}
+                      {isFastest ? (
+                        <FastestLapBadge label={t("table.fastestLap")} short={t("table.fastestLapShort")} />
+                      ) : null}
                     </div>
                     {isFastest &&
                     result.fastestLap?.time !== null &&
                     result.fastestLap?.time !== undefined ? (
                       <p className="mt-0.5 text-[11px] text-purple-700 dark:text-purple-300">
-                        GV {result.fastestLap.time.time}
+                        {t("table.fastestLapShort")} {result.fastestLap.time.time}
                         {result.fastestLap.lap !== null
-                          ? ` · giro ${result.fastestLap.lap}`
+                          ? ` · ${t("table.fastestLapLap", {
+                              lap: result.fastestLap.lap,
+                            })}`
                           : ""}
                         {result.fastestLap.averageSpeed !== null &&
                         result.fastestLap.averageSpeed !== undefined
@@ -127,10 +136,10 @@ export function RaceResultsTable({
                     {result.time?.time ?? "—"}
                   </td>
                   <td className="text-muted px-3 py-3.5">
-                    {formatRaceStatus(result.status)}
+                    {formatRaceStatus(result.status, locale)}
                   </td>
                   <td className="text-ink px-3 py-3.5 text-right font-semibold tabular-nums">
-                    {formatPoints(result.points)}
+                    {formatPoints(result.points, locale)}
                   </td>
                 </tr>
               );
@@ -139,7 +148,7 @@ export function RaceResultsTable({
         </table>
       </div>
       <p className="text-subtle mt-1.5 px-1 text-[11px] lg:hidden">
-        Scorri orizzontalmente per vedere tutte le colonne.
+        {t("common.scrollColumnsHorizontal")}
       </p>
     </div>
   );
@@ -165,14 +174,14 @@ function PositionBadge({
   );
 }
 
-function FastestLapBadge() {
+function FastestLapBadge({ label, short }: { label: string; short: string }) {
   return (
     <span
-      title="Giro più veloce"
+      title={label}
       className="inline-flex shrink-0 items-center rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
     >
-      <span aria-hidden="true">GV</span>
-      <span className="sr-only">Giro più veloce</span>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

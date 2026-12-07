@@ -4,6 +4,7 @@ import {
   handleRace,
   handleRaceTiming,
   handleSchedule,
+  handleSearch,
   handleSeasons,
   handleStandings,
 } from "./handlers";
@@ -52,6 +53,13 @@ export function createStandingsRoute(getProvider: HistoricalProviderGetter) {
     const { season } = await context.params;
     const round = new URL(request.url).searchParams.get("round") ?? undefined;
     return handleStandings(getProvider(), season, round);
+  };
+}
+
+export function createSearchRoute(getProvider: HistoricalProviderGetter) {
+  return async (request: Request): Promise<Response> => {
+    const query = new URL(request.url).searchParams.get("q") ?? "";
+    return handleSearch(getProvider(), query);
   };
 }
 

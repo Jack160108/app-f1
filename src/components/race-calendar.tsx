@@ -6,19 +6,23 @@ import {
   formatRaceDate,
   formatRaceTime,
 } from "@/lib/format";
+import { DEFAULT_LOCALE, translate, type Locale } from "@/lib/i18n";
 
 import { TableEmptyState } from "./table-empty-state";
 
 interface RaceCalendarProps {
   season: number;
   races: readonly Race[];
+  locale?: Locale;
 }
 
-export function RaceCalendar({ season, races }: RaceCalendarProps) {
+export function RaceCalendar({
+  season,
+  races,
+  locale = DEFAULT_LOCALE,
+}: RaceCalendarProps) {
   if (races.length === 0) {
-    return (
-      <TableEmptyState message="Nessuna gara in calendario per questa stagione." />
-    );
+    return <TableEmptyState message={translate(locale, "raceCalendar.empty")} />;
   }
 
   const sortedRaces = [...races].sort(
@@ -28,8 +32,8 @@ export function RaceCalendar({ season, races }: RaceCalendarProps) {
   return (
     <ol className="border-line bg-surface overflow-hidden rounded-2xl border shadow-sm">
       {sortedRaces.map((race) => {
-        const raceTime = formatRaceTime(race.date, race.time);
-        const circuitLocation = formatCircuitLocation(race.circuit);
+        const raceTime = formatRaceTime(race.date, race.time, locale);
+        const circuitLocation = formatCircuitLocation(race.circuit, locale);
 
         return (
           <li key={race.round} className="border-line border-b last:border-b-0">
@@ -38,7 +42,9 @@ export function RaceCalendar({ season, races }: RaceCalendarProps) {
               className="group hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-accent flex items-center gap-3 px-4 py-4 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:gap-5 sm:px-5"
             >
               <span className="border-line bg-surface-muted font-display text-muted group-hover:border-accent group-hover:bg-accent group-hover:text-accent-contrast group-focus-visible:border-accent group-focus-visible:bg-accent group-focus-visible:text-accent-contrast flex size-10 shrink-0 items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition">
-                <span className="sr-only">Round </span>
+                <span className="sr-only">
+                  {translate(locale, "raceCalendar.roundSr")}
+                </span>
                 {race.round}
               </span>
 
@@ -52,7 +58,7 @@ export function RaceCalendar({ season, races }: RaceCalendarProps) {
                 <div className="text-subtle dark:text-subtle mt-1.5 space-y-0.5 text-xs sm:hidden">
                   <p className="flex flex-wrap items-center gap-x-1.5">
                     <time dateTime={race.date}>
-                      {formatRaceDate(race.date)}
+                      {formatRaceDate(race.date, locale)}
                     </time>
                     {raceTime !== null ? (
                       <>
@@ -70,7 +76,7 @@ export function RaceCalendar({ season, races }: RaceCalendarProps) {
                   dateTime={race.date}
                   className="text-ink block text-sm font-semibold tabular-nums"
                 >
-                  {formatRaceDate(race.date)}
+                  {formatRaceDate(race.date, locale)}
                 </time>
                 <span className="text-subtle mt-0.5 block text-xs">
                   {raceTime !== null ? `${raceTime} · ` : ""}

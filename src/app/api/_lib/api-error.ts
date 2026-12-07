@@ -1,6 +1,7 @@
 export type ApiErrorCode =
   | "invalid_season"
   | "invalid_round"
+  | "invalid_query"
   | "season_not_found"
   | "race_not_found"
   | "upstream_auth_required"
