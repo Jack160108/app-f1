@@ -172,6 +172,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-07 | MP17 | Card solo nella stagione più recente; senza gare future mostra l'ultima gara ("Ultima gara"); orario in Europe/Rome come nel resto dell'app | Evita la card fuori contesto sulle stagioni passate, copre l'off-season e mantiene coerenza col formato orari esistente |
 | 2026-12-07 | MP18 | Ricerca limitata alla stagione più recente (classifiche + calendario) più l'elenco stagioni; scoring puro lato server e route `/api/search` con cache 60s | Copre i bisogni senza moltiplicare le richieste Jolpica su tutte le stagioni |
 | 2026-12-07 | MP18 | Palette client con debounce 200 ms, `AbortController`, focus trap e `aria-activedescendant`; nessuna dipendenza nuova | Evita richieste per ogni tasto, gestisce richieste annullate e mantiene l'accessibilità |
+| 2026-12-07 | CI | Node 22 in GitHub Actions e `engines.node >=22.19.0` | `undici@8.14.0` (via jsdom) richiede Node >=22.19: con Node 20 i worker Vitest non partono e la CI fallisce |
 
 ---
 
