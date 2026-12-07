@@ -69,7 +69,9 @@ export function NextRaceCard({
             {t("race.round", { round: race.round })} · {race.circuit.name}
           </p>
           <div className="text-subtle mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <time dateTime={race.date}>{formatRaceDate(race.date, locale)}</time>
+            <time dateTime={race.date}>
+              {formatRaceDate(race.date, locale)}
+            </time>
             {raceTime !== null ? (
               <>
                 <span aria-hidden="true">·</span>

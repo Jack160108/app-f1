@@ -15,7 +15,8 @@ export interface CountdownParts {
 const TIMEZONE_PATTERN = /([zZ]|[+-]\d{2}:?\d{2})$/;
 
 function normalizeInstant(date: string, time: string | null | undefined): Date {
-  const clock = time === null || time === undefined || time === "" ? "00:00:00" : time;
+  const clock =
+    time === null || time === undefined || time === "" ? "00:00:00" : time;
   const withZone = TIMEZONE_PATTERN.test(clock) ? clock : `${clock}Z`;
   return new Date(`${date}T${withZone}`);
 }

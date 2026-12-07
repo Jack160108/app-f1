@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **Nessuno** — MP16 (i18n EN) completato |
-| Ultimo completato | MP16 Internazionalizzazione EN + fix build Cache Components + localizzazione dati (nazionalità/paesi/status) |
-| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A2 ricerca globale), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
-| Blocchi / domande aperte | Modifiche non committate; OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `f234a9b` docs: record MP9/MP10 commit |
+| Mini-progetto corrente | **Nessuno** — MP17 (prossima gara + countdown) completato |
+| Ultimo completato | MP17 Scheda prossima gara nella stagione corrente con countdown, badge sprint e fallback "ultima gara" a fine stagione |
+| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A2 ricerca globale o A3 preferiti), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
+| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); E2E non rieseguiti (il dev server su :3001 tiene il lock di Next dev) |
+| Ultimo commit | `926d287` MP17: next race card with countdown |
 
 ---
 
@@ -134,6 +134,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP14 UI live `[x]`** — pagina `/live` (stato sessione, posizioni, messaggi/bandiere, riconnessione, fallback), extras OpenF1 lazy (strategia, pit, meteo, race control, radio, sorpassi, ritiri).
 - **MP15 Deploy `[x]`** — Vercel (`vercel.json`, `maxDuration` per stream ed extras), env di produzione, app online. DoD: storico funzionante, live via env.
 - **MP16 Internazionalizzazione EN `[x]`** — dizionario `en` completo, `I18nProvider` client con cookie + `localStorage`, switch lingua nell'header, formattazione date/numeri/status per locale, traduzione di pagine entità, error/loading/not-found; DoD: chiavi `it`/`en` allineate, switch persistente dopo reload, lint/typecheck/test/build verdi.
+- **MP17 Prossima gara + countdown `[x]`** — `findNextRace`/`findLatestRace` puri in `src/lib/schedule.ts`, `NextRaceCard` + `NextRaceCountdown` client (SSR coerente, tick 1s), mostrata nella stagione corrente con badge sprint e fallback "ultima gara" a fine stagione; DoD: test funzione (prima/durante/dopo stagione, timezone), test componente, lint/typecheck/test/build verdi.
 
 ---
 
@@ -166,6 +167,8 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-06 | MP16 | `Locale` da cookie server + `I18nProvider` client; `export const instant = false` sul root layout | `cookies()` nel layout è runtime data: con Cache Components il layout deve poter bloccare, altrimenti build rossa |
 | 2026-12-06 | MP16 | Localizzati `formatNationality`/`formatCountry` (nazionalità, paesi circuiti/OpenF1) e nuovi `status.*` (Lapped, Oil leak, Collision damage…) | I dati Jolpica/OpenF1 arrivano in inglese: senza mapping restavano in inglese nella UI italiana |
 | 2026-12-06 | MP16 | Switch lingua via Server Action (`setLocaleAction`) + form progressivo e `revalidatePath("/", "layout")`; `I18nProvider` senza stato client | `document.cookie` + `router.refresh()` non propagava sempre il cookie (click prima dell'idratazione e race del router cache); la form funziona anche senza JS e pre-idratazione |
+| 2026-12-07 | MP17 | `findNextRace`/`findLatestRace` pure + `NextRaceCard` server con `NextRaceCountdown` client (stato iniziale da `now` del server, poi tick 1s) | Countdown SSR-coerente (niente mismatch di idratazione) e testabile iniettando `now`; nessuna chiamata API dal client |
+| 2026-12-07 | MP17 | Card solo nella stagione più recente; senza gare future mostra l'ultima gara ("Ultima gara"); orario in Europe/Rome come nel resto dell'app | Evita la card fuori contesto sulle stagioni passate, copre l'off-season e mantiene coerenza col formato orari esistente |
 
 ---
 
@@ -184,6 +187,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-05 | deepseek-v4.1-flash-free | verifica | Fix errori typecheck; lint pulito, typecheck ok, 193 test, build verde | Committare e verificare deploy; modifiche ancora non committate |
 | 2026-12-05 | deepseek-v4.1-flash-free | MP9–MP10 | Pagine entità, i18n, a11y (Lighthouse 100 su 5 pagine), README, CI GitHub Actions, coverage 80/70/80/80, E2E Playwright con fixture; 200 test verdi | Committare e verificare deploy; decidere prossimo MP |
 | 2026-12-06 | deepseek-v4.1-flash-free | MP16 | Fix bug i18n (tipi dizionario, chiavi live/extras, pagine entità) e completamento EN: switch in header, traduzione error/loading/not-found/home, formattazione locale; localizzati nazionalità/paesi/status dati; switch lingua reso affidabile (Server Action + form, funziona senza JS/pre-idratazione); 224 test unit verdi, 2 E2E (navigazione + switch lingua persistente), build ok | Committare; scegliere prossimo MP |
+| 2026-12-07 | deepseek-v4.1-flash-free | MP17 | Committata la localizzazione dei nomi sessione (1f4d007); poi scheda prossima gara + countdown nella stagione corrente: helper puri `findNextRace`/`findLatestRace`/`splitCountdown`, `NextRaceCard`/`NextRaceCountdown` (SSR coerente), badge sprint, fallback ultima gara, i18n it/en; 243 test unit verdi, build ok; E2E non rieseguiti (lock del dev server su :3001) | Committare e verificare deploy; scegliere prossimo MP (es. A2 ricerca globale o A3 preferiti) |
 
 ---
 
@@ -264,7 +268,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   stato vuoto tradotto.
 - **Sforzo/rischi:** S; rischio hydration → leggere storage solo dopo mount.
 
-#### A4 — Prossima gara + countdown
+#### A4 — Prossima gara + countdown (completata: MP17)
 
 - **Obiettivo:** in home mostrare la prossima gara con countdown e orari locali.
 - **Dati:** Jolpica `/{season}/` (calendario) già disponibile; badge sprint se presente.
