@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **Nessuno** — MP17 (prossima gara + countdown) completato |
-| Ultimo completato | MP17 Scheda prossima gara nella stagione corrente con countdown, badge sprint e fallback "ultima gara" a fine stagione |
-| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A2 ricerca globale o A3 preferiti), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
+| Mini-progetto corrente | **Nessuno** — MP18 (ricerca globale) completato |
+| Ultimo completato | MP18 Ricerca globale con command palette (`Cmd/Ctrl+K`), risultati per piloti/team/gare/stagioni della stagione più recente |
+| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A3 preferiti o A6 evoluzione campionato), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `c7ecb4c` docs: record MP17 next race card |
+| Ultimo commit | `c2e7278` MP18: global search command palette |
 
 ---
 
@@ -135,6 +135,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP15 Deploy `[x]`** — Vercel (`vercel.json`, `maxDuration` per stream ed extras), env di produzione, app online. DoD: storico funzionante, live via env.
 - **MP16 Internazionalizzazione EN `[x]`** — dizionario `en` completo, `I18nProvider` client con cookie + `localStorage`, switch lingua nell'header, formattazione date/numeri/status per locale, traduzione di pagine entità, error/loading/not-found; DoD: chiavi `it`/`en` allineate, switch persistente dopo reload, lint/typecheck/test/build verdi.
 - **MP17 Prossima gara + countdown `[x]`** — `findNextRace`/`findLatestRace` puri in `src/lib/schedule.ts`, `NextRaceCard` + `NextRaceCountdown` client (SSR coerente, tick 1s), mostrata nella stagione corrente con badge sprint e fallback "ultima gara" a fine stagione; DoD: test funzione (prima/durante/dopo stagione, timezone), test componente, lint/typecheck/test/build verdi.
+- **MP18 Ricerca globale `[x]`** — route `/api/search` con scoring puro in `src/lib/search.ts` e risultati normalizzati `{type,id,label,detail,href}` per piloti/team/gare/stagioni della stagione più recente, cache breve; `SearchPalette` client con `Cmd/Ctrl+K`, debounce, `AbortController`, frecce/Invio, focus trap e `aria-*`; DoD: test funzione/route/componente, E2E palette, lint/typecheck/test/build verdi.
 
 ---
 
@@ -169,6 +170,8 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-06 | MP16 | Switch lingua via Server Action (`setLocaleAction`) + form progressivo e `revalidatePath("/", "layout")`; `I18nProvider` senza stato client | `document.cookie` + `router.refresh()` non propagava sempre il cookie (click prima dell'idratazione e race del router cache); la form funziona anche senza JS e pre-idratazione |
 | 2026-12-07 | MP17 | `findNextRace`/`findLatestRace` pure + `NextRaceCard` server con `NextRaceCountdown` client (stato iniziale da `now` del server, poi tick 1s) | Countdown SSR-coerente (niente mismatch di idratazione) e testabile iniettando `now`; nessuna chiamata API dal client |
 | 2026-12-07 | MP17 | Card solo nella stagione più recente; senza gare future mostra l'ultima gara ("Ultima gara"); orario in Europe/Rome come nel resto dell'app | Evita la card fuori contesto sulle stagioni passate, copre l'off-season e mantiene coerenza col formato orari esistente |
+| 2026-12-07 | MP18 | Ricerca limitata alla stagione più recente (classifiche + calendario) più l'elenco stagioni; scoring puro lato server e route `/api/search` con cache 60s | Copre i bisogni senza moltiplicare le richieste Jolpica su tutte le stagioni |
+| 2026-12-07 | MP18 | Palette client con debounce 200 ms, `AbortController`, focus trap e `aria-activedescendant`; nessuna dipendenza nuova | Evita richieste per ogni tasto, gestisce richieste annullate e mantiene l'accessibilità |
 
 ---
 
@@ -189,6 +192,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-06 | deepseek-v4.1-flash-free | MP16 | Fix bug i18n (tipi dizionario, chiavi live/extras, pagine entità) e completamento EN: switch in header, traduzione error/loading/not-found/home, formattazione locale; localizzati nazionalità/paesi/status dati; switch lingua reso affidabile (Server Action + form, funziona senza JS/pre-idratazione); 224 test unit verdi, 2 E2E (navigazione + switch lingua persistente), build ok | Committare; scegliere prossimo MP |
 | 2026-12-07 | deepseek-v4.1-flash-free | MP17 | Committata la localizzazione dei nomi sessione (1f4d007); poi scheda prossima gara + countdown nella stagione corrente: helper puri `findNextRace`/`findLatestRace`/`splitCountdown`, `NextRaceCard`/`NextRaceCountdown` (SSR coerente), badge sprint, fallback ultima gara, i18n it/en; 243 test unit verdi, build ok; E2E non rieseguiti (lock del dev server su :3001) | Committare e verificare deploy; scegliere prossimo MP (es. A2 ricerca globale o A3 preferiti) |
 | 2026-12-07 | deepseek-v4.1-flash-free | verifica | Push dei 3 commit MP16/MP17; aggiunto script `test:e2e`; lint, typecheck, 243 test, build verdi; E2E rieseguiti (2/2) fermando e riavviando il dev server su :3001 | Verificare deploy Vercel; committare lo script `test:e2e` e l'aggiornamento AGENTS; scegliere prossimo MP (es. A2) |
+| 2026-12-07 | deepseek-v4.1-flash-free | MP18 | Ricerca globale: scoring puro, route `/api/search` cache 60s, palette `Cmd/Ctrl+K` con debounce/AbortController/focus trap e i18n it/en; 261 test unit verdi, 3 E2E verdi, lint/typecheck/build verdi | Push e verifica deploy; scegliere A3 preferiti o A6 evoluzione campionato |
 
 ---
 
@@ -240,7 +244,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 - **Sforzo/rischi:** S–M; rischio di stringhe dimenticate → test che confrontano le chiavi
   `it`/`en`.
 
-#### A2 — Ricerca globale (command palette)
+#### A2 — Ricerca globale (command palette) (completata: MP18)
 
 - **Obiettivo:** cercare da tastiera piloti, team, circuiti e stagioni da qualsiasi pagina.
 - **Dati:** Jolpica tramite provider; usare le cache esistenti, niente chiamate dal client.
