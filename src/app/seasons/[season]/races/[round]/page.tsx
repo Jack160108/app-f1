@@ -13,6 +13,7 @@ import {
   formatRaceDate,
   formatRaceTime,
   formatSessionKind,
+  formatSessionName,
 } from "@/lib/format";
 import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
@@ -243,7 +244,7 @@ export default async function RacePage({
                   {formatSessionKind(session.kind, locale)}
                 </p>
                 <p className="text-ink mt-0.5 text-sm font-semibold">
-                  {session.name}
+                  {formatSessionName(session.name, locale)}
                 </p>
                 <p className="text-muted mt-1 text-xs tabular-nums">
                   {formatRaceDate(session.date, locale)}

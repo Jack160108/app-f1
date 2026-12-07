@@ -9,6 +9,7 @@ import {
   formatRaceDate,
   formatRaceStatus,
   formatSessionKind,
+  formatSessionName,
 } from "@/lib/format";
 
 describe("formatRaceDate", () => {
@@ -148,6 +149,25 @@ describe("formatSessionKind", () => {
   it("translates session kinds", () => {
     expect(formatSessionKind("qualifying")).toBe("Qualifica");
     expect(formatSessionKind("qualifying", "en")).toBe("Qualifying");
+  });
+});
+
+describe("formatSessionName", () => {
+  it("translates practice session names", () => {
+    expect(formatSessionName("First Practice")).toBe("Prime prove libere");
+    expect(formatSessionName("Second Practice")).toBe("Seconde prove libere");
+    expect(formatSessionName("Third Practice")).toBe("Terze prove libere");
+    expect(formatSessionName("Practice 1", "en")).toBe("First practice");
+  });
+
+  it("translates qualifying and sprint session names", () => {
+    expect(formatSessionName("Qualifying")).toBe("Qualifica");
+    expect(formatSessionName("Sprint Shootout")).toBe("Shootout sprint");
+    expect(formatSessionName("Sprint", "en")).toBe("Sprint");
+  });
+
+  it("keeps unknown session names unchanged", () => {
+    expect(formatSessionName("Warm up")).toBe("Warm up");
   });
 });
 

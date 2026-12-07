@@ -145,6 +145,28 @@ export function formatSessionKind(
   return translate(locale, SESSION_KIND_KEYS[kind]);
 }
 
+const SESSION_NAME_KEYS: Record<string, MessageKey> = {
+  "First Practice": "session.firstPractice",
+  "Second Practice": "session.secondPractice",
+  "Third Practice": "session.thirdPractice",
+  "Practice 1": "session.firstPractice",
+  "Practice 2": "session.secondPractice",
+  "Practice 3": "session.thirdPractice",
+  Qualifying: "session.qualifying",
+  "Sprint Qualifying": "session.sprintQualifying",
+  "Sprint Shootout": "session.sprintShootout",
+  Sprint: "session.sprint",
+  Race: "session.race",
+};
+
+export function formatSessionName(
+  name: string,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const key = SESSION_NAME_KEYS[name.trim()];
+  return key === undefined ? name : translate(locale, key);
+}
+
 export function formatRaceTime(
   date: string,
   time: string | null | undefined,

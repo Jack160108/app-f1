@@ -68,6 +68,12 @@ const sessionTypeKeys: Record<string, MessageKey> = {
   race: "session.race",
   qualifying: "session.qualifying",
   practice: "session.practice",
+  "practice 1": "session.firstPractice",
+  "practice 2": "session.secondPractice",
+  "practice 3": "session.thirdPractice",
+  "first practice": "session.firstPractice",
+  "second practice": "session.secondPractice",
+  "third practice": "session.thirdPractice",
   sprint: "session.sprint",
   "sprint shootout": "session.sprintShootout",
   "sprint qualifying": "session.sprintQualifying",
@@ -83,15 +89,21 @@ function formatSessionTitle(
   type: string,
   t: Translate,
 ): string {
-  const sessionName = name.trim();
+  const localizedName = formatSessionType(name, t);
   const sessionType = type.trim();
   if (!sessionType) {
-    return sessionName;
+    return localizedName;
   }
-  if (sessionName.toLowerCase() === sessionType.toLowerCase()) {
-    return formatSessionType(sessionType, t);
+  const localizedType = formatSessionType(sessionType, t);
+  const normalizedName = localizedName.toLowerCase();
+  const normalizedType = localizedType.toLowerCase();
+  if (
+    normalizedName === normalizedType ||
+    normalizedName.startsWith(`${normalizedType} `)
+  ) {
+    return localizedName;
   }
-  return `${sessionName} · ${formatSessionType(sessionType, t)}`;
+  return `${localizedName} · ${localizedType}`;
 }
 
 function formatLocation(...values: Array<string | null>): string {

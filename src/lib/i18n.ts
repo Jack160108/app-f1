@@ -134,6 +134,9 @@ const it = {
 
   "session.race": "Gara",
   "session.practice": "Prove libere",
+  "session.firstPractice": "Prime prove libere",
+  "session.secondPractice": "Seconde prove libere",
+  "session.thirdPractice": "Terze prove libere",
   "session.qualifying": "Qualifica",
   "session.sprint": "Sprint",
   "session.sprintQualifying": "Qualifica sprint",
@@ -566,6 +569,9 @@ const en: Record<MessageKey, string> = {
 
   "session.race": "Race",
   "session.practice": "Practice",
+  "session.firstPractice": "First practice",
+  "session.secondPractice": "Second practice",
+  "session.thirdPractice": "Third practice",
   "session.qualifying": "Qualifying",
   "session.sprint": "Sprint",
   "session.sprintQualifying": "Sprint qualifying",
