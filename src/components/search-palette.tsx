@@ -141,6 +141,9 @@ export function SearchPalette() {
             throw new Error(`Search failed with status ${response.status}`);
           }
           const data = (await response.json()) as SearchApiResponse;
+          if (controller.signal.aborted) {
+            return;
+          }
           setResults(data.results);
           setStatus("success");
           setActiveIndex(data.results.length > 0 ? 0 : -1);
