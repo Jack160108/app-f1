@@ -14,7 +14,7 @@
 | Ultimo completato | MP18 Ricerca globale con command palette (`Cmd/Ctrl+K`), risultati per piloti/team/gare/stagioni della stagione più recente |
 | Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A3 preferiti o A6 evoluzione campionato), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `c2e7278` MP18: global search command palette |
+| Ultimo commit | `820e2c2` fix: ignore stale search responses |
 
 ---
 
