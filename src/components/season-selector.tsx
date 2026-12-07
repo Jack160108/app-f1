@@ -6,6 +6,8 @@ import { useTransition, type ChangeEvent } from "react";
 import type { Season } from "@/domain";
 import { sortSeasonsDescending } from "@/lib/seasons";
 
+import { useI18n } from "./i18n-provider";
+
 interface SeasonSelectorProps {
   seasons: readonly Season[];
   currentSeason: number;
@@ -20,6 +22,7 @@ export function SeasonSelector({
   entityId,
 }: SeasonSelectorProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const options = sortSeasonsDescending(seasons);
 
@@ -50,12 +53,12 @@ export function SeasonSelector({
         htmlFor="season-select"
         className="text-muted text-xs font-semibold tracking-[0.16em] uppercase"
       >
-        Stagione
+        {t("seasonSelector.label")}
       </label>
       <div className="relative">
         <select
           id="season-select"
-          aria-label="Seleziona stagione"
+          aria-label={t("seasonSelector.aria")}
           value={currentSeason}
           onChange={handleChange}
           disabled={isPending}
@@ -70,7 +73,7 @@ export function SeasonSelector({
         <ChevronDownIcon className="text-subtle pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
       </div>
       <span role="status" aria-live="polite" className="sr-only">
-        {isPending ? "Caricamento della stagione" : ""}
+        {isPending ? t("seasonSelector.loading") : ""}
       </span>
     </div>
   );

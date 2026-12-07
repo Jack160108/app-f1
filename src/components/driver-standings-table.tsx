@@ -3,10 +3,16 @@
 import Link from "next/link";
 
 import type { Driver, DriverStanding } from "@/domain";
-import { formatBirthDate, formatDriverName, formatPoints } from "@/lib/format";
+import {
+  formatBirthDate,
+  formatDriverName,
+  formatNationality,
+  formatPoints,
+} from "@/lib/format";
 
 import { StandingsPosition } from "./standings-position";
 import { TableEmptyState } from "./table-empty-state";
+import { useI18n } from "./i18n-provider";
 
 function driverMonogram(driver: Driver): string {
   if (driver.code !== null && driver.code !== undefined) {
@@ -22,50 +28,52 @@ export function DriverStandingsTable({
   drivers: readonly DriverStanding[];
   season: number;
 }) {
+  const { locale, t } = useI18n();
+
   if (drivers.length === 0) {
-    return (
-      <TableEmptyState message="Nessun dato disponibile per questa stagione." />
-    );
+    return <TableEmptyState message={t("standings.driversEmpty")} />;
   }
 
   return (
     <>
       <p className="text-subtle dark:text-subtle mb-2 text-xs md:hidden">
-        Scorri per vedere tutte le colonne.
+        {t("common.scrollColumns")}
       </p>
       <div
         role="region"
-        aria-label="Classifica piloti"
+        aria-label={t("standings.driversAria")}
         tabIndex={0}
         className="border-line bg-surface focus-visible:outline-accent overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <table className="text-ink w-full min-w-[720px] text-left text-sm">
-          <caption className="sr-only">Classifica piloti</caption>
+          <caption className="sr-only">
+            {t("standings.driversCaption")}
+          </caption>
           <thead className="border-line bg-surface-muted text-subtle border-b text-[11px] tracking-[0.08em] uppercase">
             <tr>
               <th scope="col" className="w-20 px-4 py-3 font-semibold">
-                Pos.
+                {t("table.positionShort")}
               </th>
               <th scope="col" className="w-52 px-4 py-3 font-semibold">
-                Pilota
+                {t("table.driver")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Team
+                {t("table.team")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Nazionalità
+                {t("table.nationality")}
               </th>
               <th
                 scope="col"
                 className="w-16 px-4 py-3 text-right font-semibold"
               >
-                Punti
+                {t("table.points")}
               </th>
               <th
                 scope="col"
                 className="w-24 px-4 py-3 text-right font-semibold"
               >
-                Vittorie
+                {t("table.wins")}
               </th>
             </tr>
           </thead>
@@ -116,17 +124,23 @@ export function DriverStandingsTable({
                   </td>
                   <td className="px-4 py-3">
                     <span className="text-muted block">
-                      {standing.driver.nationality ?? "—"}
+                      {formatNationality(standing.driver.nationality, locale) ??
+                        "—"}
                     </span>
                     {standing.driver.dateOfBirth !== null &&
                     standing.driver.dateOfBirth !== undefined ? (
                       <span className="text-subtle mt-0.5 block text-xs">
-                        Nato il {formatBirthDate(standing.driver.dateOfBirth)}
+                        {t("table.bornOn", {
+                          date: formatBirthDate(
+                            standing.driver.dateOfBirth,
+                            locale,
+                          ),
+                        })}
                       </span>
                     ) : null}
                   </td>
                   <td className="text-ink px-4 py-3 text-right font-semibold tabular-nums dark:text-white">
-                    {formatPoints(standing.points)}
+                    {formatPoints(standing.points, locale)}
                   </td>
                   <td className="text-muted px-4 py-3 text-right tabular-nums">
                     {standing.wins}

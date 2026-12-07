@@ -3,15 +3,17 @@
 import { useState, type KeyboardEvent } from "react";
 
 import type { DriverStanding, ConstructorStanding } from "@/domain";
+import type { MessageKey } from "@/lib/i18n";
 
 import { DriverStandingsTable } from "./driver-standings-table";
 import { ConstructorStandingsTable } from "./constructor-standings-table";
+import { useI18n } from "./i18n-provider";
 
 type StandingsTabId = "drivers" | "constructors";
 
 interface StandingsTab {
   id: StandingsTabId;
-  label: string;
+  labelKey: MessageKey;
 }
 
 interface StandingsTabsProps {
@@ -25,11 +27,12 @@ export function StandingsTabs({
   constructors,
   season,
 }: StandingsTabsProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<StandingsTabId>("drivers");
 
   const tabs: StandingsTab[] = [
-    { id: "drivers" as const, label: "Piloti" },
-    { id: "constructors" as const, label: "Costruttori" },
+    { id: "drivers" as const, labelKey: "standings.tabDrivers" },
+    { id: "constructors" as const, labelKey: "standings.tabConstructors" },
   ];
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -64,7 +67,7 @@ export function StandingsTabs({
       <div className="overflow-x-auto">
         <div
           role="tablist"
-          aria-label="Classifica"
+          aria-label={t("standings.tablist")}
           onKeyDown={handleKeyDown}
           className="border-line bg-surface flex w-fit gap-1 rounded-full border p-1 shadow-sm"
         >
@@ -87,7 +90,7 @@ export function StandingsTabs({
                     : "text-muted hover:bg-surface-muted hover:text-ink"
                 }`}
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             );
           })}

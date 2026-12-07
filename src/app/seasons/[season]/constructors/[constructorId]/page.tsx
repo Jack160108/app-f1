@@ -8,28 +8,33 @@ import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
-import { formatPoints } from "@/lib/format";
-import { messages } from "@/lib/i18n";
+import { formatNationality, formatPoints } from "@/lib/format";
+import { createTranslator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import { parseEntityId, parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/seasons/[season]/constructors/[constructorId]">): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   return {
     title:
       season === null
-        ? "Costruttore non valido"
-        : `Costruttore · Stagione ${season}`,
+        ? t("constructor.metaInvalid")
+        : t("constructor.metaTitle", { season }),
   };
 }
 
 export default async function ConstructorPage({
   params,
 }: PageProps<"/seasons/[season]/constructors/[constructorId]">) {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam, constructorId: constructorIdParam } = await params;
   const season = parseSeasonValue(seasonParam);
   const constructorId = parseEntityId(constructorIdParam);
@@ -68,14 +73,14 @@ export default async function ConstructorPage({
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <nav
-        aria-label="Percorso"
+        aria-label={t("nav.breadcrumb")}
         className="text-muted flex flex-wrap items-center gap-2 text-sm"
       >
         <Link
           href={`/seasons/${season}`}
           className="text-muted hover:text-accent focus-visible:outline-accent rounded-md font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          Stagione {season}
+          {t("common.season")} {season}
         </Link>
         <span aria-hidden="true" className="text-line-strong">
           /
@@ -84,7 +89,7 @@ export default async function ConstructorPage({
           href={`/seasons/${season}/standings`}
           className="text-muted hover:text-accent focus-visible:outline-accent rounded-md font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          Classifiche
+          {t("common.standings")}
         </Link>
         <span aria-hidden="true" className="text-line-strong">
           /
@@ -101,14 +106,13 @@ export default async function ConstructorPage({
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <p className="text-accent text-[11px] font-semibold tracking-[0.2em] uppercase">
-                {messages.constructor.eyebrow} · {messages.common.season}{" "}
-                {season}
+                {t("constructor.eyebrow")} · {t("common.season")} {season}
               </p>
               <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-5xl">
                 {constructor.name}
               </h1>
               <p className="text-muted mt-2 text-sm">
-                {constructor.nationality ?? "—"}
+                {formatNationality(constructor.nationality, locale) ?? "—"}
               </p>
             </div>
 
@@ -119,19 +123,31 @@ export default async function ConstructorPage({
                 rel="noreferrer"
                 className="border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted focus-visible:outline-accent inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                {messages.common.wikipedia}
+                {t("common.wikipedia")}
               </a>
             ) : null}
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatTile label="Gare" value={entries.length} detail="Disputate" />
-            <StatTile label="Vittorie" value={wins} detail="Primi posti" />
-            <StatTile label="Podi" value={podiums} detail="Top 3" />
             <StatTile
-              label="Punti"
-              value={formatPoints(totalPoints)}
-              detail={`Stagione ${season}`}
+              label={t("constructor.statRaces")}
+              value={entries.length}
+              detail={t("constructor.statRacesDetail")}
+            />
+            <StatTile
+              label={t("constructor.statWins")}
+              value={wins}
+              detail={t("constructor.statWinsDetail")}
+            />
+            <StatTile
+              label={t("constructor.statPodiums")}
+              value={podiums}
+              detail={t("constructor.statPodiumsDetail")}
+            />
+            <StatTile
+              label={t("constructor.statPoints")}
+              value={formatPoints(totalPoints, locale)}
+              detail={t("season.title", { season })}
             />
           </dl>
         </div>
@@ -150,16 +166,20 @@ export default async function ConstructorPage({
       <section aria-labelledby="constructor-results-title" className="mt-8">
         <SectionHeading
           id="constructor-results-title"
-          eyebrow="Stagione"
-          title={messages.constructor.resultsTitle}
+          eyebrow={t("constructor.resultsEyebrow")}
+          title={t("constructor.resultsTitle")}
           action={
             <span className="border-line bg-surface-muted text-muted rounded-full border px-2.5 py-1 text-[11px] font-semibold">
-              {entries.length} gare
+              {t("constructor.resultsCount", { count: entries.length })}
             </span>
           }
         />
         <div className="mt-4">
-          <ConstructorSeasonTable season={season} entries={entries} />
+          <ConstructorSeasonTable
+            season={season}
+            entries={entries}
+            locale={locale}
+          />
         </div>
       </section>
     </div>

@@ -1,21 +1,22 @@
+"use client";
+
 import type { QualifyingResult } from "@/domain";
 import { formatDriverName } from "@/lib/format";
 
 import { TableEmptyState } from "./table-empty-state";
+import { useI18n } from "./i18n-provider";
 
 interface QualifyingResultsTableProps {
   results: readonly QualifyingResult[];
 }
 
-const CAPTION = "Risultati delle qualifiche";
-
 export function QualifyingResultsTable({
   results,
 }: QualifyingResultsTableProps) {
+  const { t } = useI18n();
+
   if (results.length === 0) {
-    return (
-      <TableEmptyState message="Qualifica non disponibile per questa gara." />
-    );
+    return <TableEmptyState message={t("table.qualifyingEmpty")} />;
   }
 
   const sortedResults = [...results].sort(
@@ -26,25 +27,27 @@ export function QualifyingResultsTable({
     <div>
       <div
         role="region"
-        aria-label={CAPTION}
+        aria-label={t("table.qualifyingCaption")}
         tabIndex={0}
         className="border-line bg-surface focus-visible:outline-accent overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <table className="w-full min-w-[680px] text-left text-sm">
-          <caption className="sr-only">{CAPTION}</caption>
+          <caption className="sr-only">
+            {t("table.qualifyingCaption")}
+          </caption>
           <thead className="border-line bg-surface-muted text-subtle border-b text-[11px] tracking-[0.08em] uppercase">
             <tr>
               <th
                 scope="col"
                 className="w-14 px-3 py-3 text-center font-semibold"
               >
-                Pos
+                {t("table.position")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Pilota
+                {t("table.driver")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
-                Team
+                {t("table.team")}
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">
                 Q1
@@ -110,7 +113,7 @@ export function QualifyingResultsTable({
         </table>
       </div>
       <p className="text-subtle mt-1.5 px-1 text-[11px] lg:hidden">
-        Scorri orizzontalmente per vedere tutte le colonne.
+        {t("common.scrollColumnsHorizontal")}
       </p>
     </div>
   );

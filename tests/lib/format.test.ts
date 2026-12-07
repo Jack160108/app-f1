@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCircuitLocation,
+  formatCountry,
   formatDriverName,
+  formatNationality,
   formatPoints,
   formatRaceDate,
   formatRaceStatus,
+  formatSessionKind,
 } from "@/lib/format";
 
 describe("formatRaceDate", () => {
@@ -20,10 +23,14 @@ describe("formatRaceDate", () => {
   it("returns the input when the date is invalid", () => {
     expect(formatRaceDate("not-a-date")).toBe("not-a-date");
   });
+
+  it("formats dates in English when requested", () => {
+    expect(formatRaceDate("2023-03-05", "en")).toBe("Sun, 5 Mar 2023");
+  });
 });
 
 describe("formatCircuitLocation", () => {
-  it("joins locality and country", () => {
+  it("joins locality and country in Italian", () => {
     expect(
       formatCircuitLocation({
         id: "bahrain",
@@ -31,10 +38,24 @@ describe("formatCircuitLocation", () => {
         locality: "Sakhir",
         country: "Bahrain",
       }),
+    ).toBe("Sakhir, Bahrein");
+  });
+
+  it("keeps the country in English when requested", () => {
+    expect(
+      formatCircuitLocation(
+        {
+          id: "bahrain",
+          name: "Bahrain International Circuit",
+          locality: "Sakhir",
+          country: "Bahrain",
+        },
+        "en",
+      ),
     ).toBe("Sakhir, Bahrain");
   });
 
-  it("falls back to the country when the locality is missing", () => {
+  it("falls back to the localized country when the locality is missing", () => {
     expect(
       formatCircuitLocation({
         id: "monza",
@@ -42,7 +63,43 @@ describe("formatCircuitLocation", () => {
         locality: null,
         country: "Italy",
       }),
-    ).toBe("Italy");
+    ).toBe("Italia");
+  });
+});
+
+describe("formatCountry", () => {
+  it("translates known country names to Italian", () => {
+    expect(formatCountry("Saudi Arabia")).toBe("Arabia Saudita");
+    expect(formatCountry("USA")).toBe("Stati Uniti");
+    expect(formatCountry("UK")).toBe("Regno Unito");
+  });
+
+  it("keeps country names in English when requested", () => {
+    expect(formatCountry("Saudi Arabia", "en")).toBe("Saudi Arabia");
+  });
+
+  it("returns unknown or empty countries unchanged or null", () => {
+    expect(formatCountry("Atlantis")).toBe("Atlantis");
+    expect(formatCountry("  ")).toBeNull();
+    expect(formatCountry(null)).toBeNull();
+  });
+});
+
+describe("formatNationality", () => {
+  it("translates known nationalities to Italian", () => {
+    expect(formatNationality("Dutch")).toBe("Olandese");
+    expect(formatNationality("British")).toBe("Britannico");
+    expect(formatNationality("Monegasque")).toBe("Monegasco");
+  });
+
+  it("keeps nationalities in English when requested", () => {
+    expect(formatNationality("Dutch", "en")).toBe("Dutch");
+  });
+
+  it("returns unknown or empty nationalities unchanged or null", () => {
+    expect(formatNationality("Martian")).toBe("Martian");
+    expect(formatNationality("")).toBeNull();
+    expect(formatNationality(undefined)).toBeNull();
   });
 });
 
@@ -54,12 +111,25 @@ describe("formatRaceStatus", () => {
   });
 
   it("translates lapped statuses", () => {
+    expect(formatRaceStatus("Lapped")).toBe("Doppiato");
     expect(formatRaceStatus("+1 Lap")).toBe("+1 giro");
     expect(formatRaceStatus("+2 Laps")).toBe("+2 giri");
   });
 
+  it("translates additional failure statuses", () => {
+    expect(formatRaceStatus("Collision damage")).toBe("Danni da collisione");
+    expect(formatRaceStatus("Oil leak")).toBe("Perdita d'olio");
+    expect(formatRaceStatus("Transmission")).toBe("Trasmissione");
+  });
+
   it("keeps unknown statuses unchanged", () => {
     expect(formatRaceStatus("Steering")).toBe("Steering");
+  });
+
+  it("translates statuses in English when requested", () => {
+    expect(formatRaceStatus("Finished", "en")).toBe("Finished");
+    expect(formatRaceStatus("Gearbox", "en")).toBe("Gearbox");
+    expect(formatRaceStatus("+2 Laps", "en")).toBe("+2 laps");
   });
 });
 
@@ -67,6 +137,17 @@ describe("formatPoints", () => {
   it("formats integer and decimal points", () => {
     expect(formatPoints(25)).toBe("25");
     expect(formatPoints(12.5)).toBe("12,5");
+  });
+
+  it("uses English number formatting when requested", () => {
+    expect(formatPoints(12.5, "en")).toBe("12.5");
+  });
+});
+
+describe("formatSessionKind", () => {
+  it("translates session kinds", () => {
+    expect(formatSessionKind("qualifying")).toBe("Qualifica");
+    expect(formatSessionKind("qualifying", "en")).toBe("Qualifying");
   });
 });
 

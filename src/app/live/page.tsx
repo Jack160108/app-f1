@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -17,6 +17,8 @@ import {
 import { compoundClasses } from "@/lib/compounds";
 import { formatCircuitLocation, formatRaceDate } from "@/lib/format";
 import { getCircuitMap } from "@/lib/circuit-map";
+import { useI18n } from "@/components/i18n-provider";
+import type { Locale, MessageKey, Translate } from "@/lib/i18n";
 
 interface LivePageState {
   session: LiveSession | null;
@@ -47,13 +49,17 @@ function parseRace(value: unknown): Race | null {
   return parsed.success ? parsed.data : null;
 }
 
-function formatSessionWindow(start: string, end: string): string {
+function intlLocale(locale: Locale): string {
+  return locale === "en" ? "en-GB" : "it-IT";
+}
+
+function formatSessionWindow(start: string, end: string, locale: Locale): string {
   const startDate = new Date(start);
   const endDate = new Date(end);
   if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
     return `${start} – ${end}`;
   }
-  const formatter = new Intl.DateTimeFormat("it-IT", {
+  const formatter = new Intl.DateTimeFormat(intlLocale(locale), {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -66,7 +72,9 @@ function formatWeatherNumber(value: number | null, suffix: string): string {
   return value === null ? "—" : `${value.toFixed(1)}${suffix}`;
 }
 
-function useLiveFeed(): LivePageState {
+function useLiveFeed(t: Translate): LivePageState {
+  const tRef = useRef(t);
+  tRef.current = t;
   const [state, setState] = useState<LivePageState>({
     session: null,
     snapshot: null,
@@ -99,7 +107,7 @@ function useLiveFeed(): LivePageState {
       setState((prev) => ({
         ...prev,
         connected: false,
-        error: "Connessione persa. Riconnessione in corso…",
+        error: tRef.current("live.connectionLost"),
       }));
       const delay = Math.min(30_000, 1000 * 2 ** retryCount);
       retryCount += 1;
@@ -185,7 +193,7 @@ function useLiveFeed(): LivePageState {
           error:
             error instanceof Error
               ? error.message
-              : "Errore di connessione al live",
+              : tRef.current("live.connectionError"),
         }));
         scheduleRetry();
       }
@@ -213,16 +221,16 @@ function formatNumber(value: number | null, suffix = ""): string {
   return value === null ? "—" : `${value}${suffix}`;
 }
 
-function statusLabel(status: LiveSession["status"]): string {
+function statusLabel(status: LiveSession["status"], t: Translate): string {
   switch (status) {
     case "in_progress":
-      return "In corso";
+      return t("live.statusInProgress");
     case "completed":
-      return "Conclusa";
+      return t("live.statusCompleted");
     case "cancelled":
-      return "Annullata";
+      return t("live.statusCancelled");
     default:
-      return "Non iniziata";
+      return t("live.statusNotStarted");
   }
 }
 
@@ -239,26 +247,27 @@ function statusClasses(status: LiveSession["status"]): string {
   }
 }
 
-const trackLabels: Record<string, string> = {
-  allclear: "Pista libera",
-  clear: "Pista libera",
-  green: "Bandiera verde",
-  yellow: "Bandiera gialla",
-  doubleyellow: "Doppia bandiera gialla",
-  sc: "Safety Car",
-  safetycar: "Safety Car",
-  vsc: "Virtual Safety Car",
-  vscending: "VSC in chiusura",
-  red: "Bandiera rossa",
-  chequered: "Bandiera a scacchi",
-  blue: "Bandiera blu",
-  black: "Bandiera nera",
-  white: "Bandiera bianca",
+const trackLabels: Record<string, MessageKey> = {
+  allclear: "live.trackAllClear",
+  clear: "live.trackAllClear",
+  green: "live.trackGreen",
+  yellow: "live.trackYellow",
+  doubleyellow: "live.trackDoubleYellow",
+  sc: "live.trackSafetyCar",
+  safetycar: "live.trackSafetyCar",
+  vsc: "live.trackVsc",
+  vscending: "live.trackVscEnding",
+  red: "live.trackRed",
+  chequered: "live.trackChequered",
+  blue: "live.trackBlue",
+  black: "live.trackBlack",
+  white: "live.trackWhite",
 };
 
-function formatTrackLabel(value: string): string {
+function formatTrackLabel(value: string, t: Translate): string {
   const key = value.toLowerCase().replace(/[^a-z]/g, "");
-  return trackLabels[key] ?? value;
+  const labelKey = trackLabels[key];
+  return labelKey === undefined ? value : t(labelKey);
 }
 
 function flagClasses(flag: string): string {
@@ -290,8 +299,9 @@ function flagClasses(flag: string): string {
 }
 
 export default function LivePage() {
+  const { t, locale } = useI18n();
   const { session, snapshot, lastRace, nextRace, loading, connected, error } =
-    useLiveFeed();
+    useLiveFeed(t);
 
   const track = useMemo(() => getCircuitMap(session?.circuitShortName ?? null), [
     session?.circuitShortName,
@@ -302,7 +312,7 @@ export default function LivePage() {
       <div className="mx-auto flex min-h-[50vh] w-full max-w-6xl flex-1 flex-col items-center justify-center gap-3 px-4 py-20">
         <span className="border-line-strong border-t-accent inline-block size-7 animate-spin rounded-full border-2" />
         <p role="status" className="text-muted text-sm">
-          Caricamento del live…
+          {t("live.loading")}
         </p>
       </div>
     );
@@ -312,28 +322,27 @@ export default function LivePage() {
     return (
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <p className="text-accent text-[11px] font-semibold tracking-[0.2em] uppercase">
-          Live
+          {t("live.eyebrow")}
         </p>
         <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-          Nessuna sessione live
+          {t("live.noSessionTitle")}
         </h1>
         <p className="text-muted mt-3 max-w-2xl text-sm">
-          In questo momento non ci sono dati live disponibili. Puoi consultare
-          il calendario e i risultati della stagione più recente.
+          {t("live.noSessionDescription")}
         </p>
         {error ? (
           <p className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
             {error}
           </p>
         ) : null}
-        <RaceReferences lastRace={lastRace} nextRace={nextRace} />
+        <RaceReferences lastRace={lastRace} nextRace={nextRace} locale={locale} t={t} />
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/"
             className="bg-accent text-accent-contrast hover:bg-accent-strong focus-visible:outline-accent rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            Vai al calendario
+            {t("live.goToCalendarYear", { season: new Date().getFullYear() })}
           </Link>
         </div>
       </div>
@@ -351,7 +360,7 @@ export default function LivePage() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-accent text-[11px] font-semibold tracking-[0.2em] uppercase">
-              Live
+              {t("live.eyebrow")}
             </p>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClasses(session.status)}`}
@@ -362,7 +371,7 @@ export default function LivePage() {
                   connected ? "animate-pulse bg-emerald-500" : "bg-line-strong"
                 }`}
               />
-              {statusLabel(session.status)}
+              {statusLabel(session.status, t)}
             </span>
           </div>
           <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -372,7 +381,7 @@ export default function LivePage() {
             {session.sessionName} · {session.sessionType} · {session.year}
           </p>
           <p className="text-subtle mt-0.5 text-xs tabular-nums">
-            {formatSessionWindow(session.dateStart, session.dateEnd)}
+            {formatSessionWindow(session.dateStart, session.dateEnd, locale)}
           </p>
         </div>
 
@@ -386,17 +395,17 @@ export default function LivePage() {
                     connected ? "bg-emerald-500" : "bg-line-strong"
                   }`}
                 />
-                {connected ? "Connesso" : "In attesa di aggiornamenti"}
+                {connected ? t("live.connected") : t("live.waitingUpdates")}
               </span>
               <p className="text-subtle text-xs tabular-nums">
-                Ultimo aggiornamento:{" "}
+                {t("live.lastUpdate")}{" "}
                 <time dateTime={snapshot.lastUpdate}>
-                  {new Date(snapshot.lastUpdate).toLocaleTimeString("it-IT")}
+                  {new Date(snapshot.lastUpdate).toLocaleTimeString(intlLocale(locale))}
                 </time>
               </p>
             </>
           ) : (
-            <p className="text-muted">Sessione non in corso</p>
+            <p className="text-muted">{t("live.sessionNotRunning")}</p>
           )}
         </div>
       </div>
@@ -412,49 +421,43 @@ export default function LivePage() {
 
       {!snapshot ? (
         <div className="border-line bg-surface text-muted mt-8 rounded-2xl border p-6 text-sm shadow-sm">
-          <p>
-            La sessione non è attiva e non sono ancora disponibili dati live per
-            questo evento.
-          </p>
-          <RaceReferences lastRace={lastRace} nextRace={nextRace} />
+          <p>{t("live.inactiveDescription")}</p>
+          <RaceReferences lastRace={lastRace} nextRace={nextRace} locale={locale} t={t} />
           <Link
             href={`/seasons/${session.year}`}
             className="bg-accent text-accent-contrast hover:bg-accent-strong focus-visible:outline-accent mt-4 inline-block rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            Vai al calendario {session.year}
+            {t("live.goToCalendarYear", { season: session.year })}
           </Link>
         </div>
       ) : (
         <>
           <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <StatTile
-              label="Giro"
+              label={t("live.statLap")}
               value={`${formatNumber(snapshot.currentLap)} / ${formatNumber(snapshot.totalLaps)}`}
             />
-            <StatTile label="Tempo rimasto" value={snapshot.remaining ?? "—"} />
+            <StatTile label={t("live.statRemaining")} value={snapshot.remaining ?? "—"} />
             <StatTile
-              label="Stato pista"
-              value={formatTrackLabel(snapshot.trackStatus?.message ?? "—")}
+              label={t("live.statTrack")}
+              value={formatTrackLabel(snapshot.trackStatus?.message ?? "—", t)}
             />
             <StatTile
-              label="Aria"
-              value={formatWeatherNumber(
-                weather?.airTemperature ?? null,
-                " °C",
-              )}
+              label={t("live.statAir")}
+              value={formatWeatherNumber(weather?.airTemperature ?? null, " °C")}
             />
             {weather ? (
               <>
                 <StatTile
-                  label="Pista"
+                  label={t("live.statTrackTemp")}
                   value={formatWeatherNumber(weather.trackTemperature, " °C")}
                 />
                 <StatTile
-                  label="Umidità"
+                  label={t("live.statHumidity")}
                   value={formatWeatherNumber(weather.humidity, "%")}
                 />
                 <StatTile
-                  label="Vento"
+                  label={t("live.statWind")}
                   value={
                     weather.windSpeed === null
                       ? "—"
@@ -467,13 +470,13 @@ export default function LivePage() {
                   valueClassName="text-base"
                 />
                 <StatTile
-                  label="Pioggia"
+                  label={t("live.statRain")}
                   value={
                     weather.rainfall === null
                       ? "—"
                       : weather.rainfall
-                        ? "Sì"
-                        : "No"
+                      ? t("live.rainYes")
+                      : t("live.rainNo")
                   }
                 />
               </>
@@ -483,9 +486,9 @@ export default function LivePage() {
           <section className="mt-8" aria-labelledby="track-map-title">
             <SectionHeading
               id="track-map-title"
-              eyebrow="Pista"
-              title="Mappa live"
-              description="Posizioni stimate dal timing ufficiale, non coordinate GPS."
+              eyebrow={t("live.mapEyebrow")}
+              title={t("live.mapTitle")}
+              description={t("live.mapDescription")}
             />
             <LiveTrackMap track={track} positions={positions} connected={connected} />
           </section>
@@ -494,8 +497,8 @@ export default function LivePage() {
             <section className="mt-8" aria-labelledby="top-three-title">
               <SectionHeading
                 id="top-three-title"
-                eyebrow="Ordine di arrivo"
-                title="Podio live"
+                eyebrow={t("live.topThreeEyebrow")}
+                title={t("live.topThreeTitle")}
               />
               <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 {snapshot.topThree.map((entry) => (
@@ -544,18 +547,18 @@ export default function LivePage() {
           <section className="mt-8" aria-labelledby="live-standings-title">
             <SectionHeading
               id="live-standings-title"
-              eyebrow="In pista"
-              title="Classifica live"
-              description="Posizioni, intervalli e gomme aggiornati in tempo reale."
+              eyebrow={t("live.standingsEyebrow")}
+              title={t("live.standingsTitle")}
+              description={t("live.standingsDescription")}
               action={
                 <span className="border-line bg-surface-muted text-muted rounded-full border px-2.5 py-1 text-[11px] font-semibold">
-                  {positions.length} piloti
+                  {t("live.driversCount", { count: positions.length })}
                 </span>
               }
             />
             {positions.length === 0 ? (
               <p className="border-line-strong text-muted mt-3 rounded-2xl border border-dashed px-6 py-10 text-center text-sm">
-                Nessuna posizione disponibile.
+                {t("live.noPositions")}
               </p>
             ) : (
               <div>
@@ -563,34 +566,34 @@ export default function LivePage() {
                   className="border-line bg-surface focus-visible:outline-accent mt-3 overflow-x-auto rounded-2xl border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                   tabIndex={0}
                   role="region"
-                  aria-label="Classifica live"
+                  aria-label={t("live.standingsTitle")}
                 >
                   <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-                    <caption className="sr-only">Classifica live</caption>
+                    <caption className="sr-only">{t("live.standingsTitle")}</caption>
                     <thead className="border-line bg-surface-muted text-subtle border-b text-[10px] tracking-[0.08em] uppercase">
                       <tr>
                         <th className="w-14 px-3 py-2.5 text-center font-semibold">
-                          Pos
+                          {t("table.position")}
                         </th>
-                        <th className="px-3 py-2.5 font-semibold">Pilota</th>
-                        <th className="px-3 py-2.5 font-semibold">Team</th>
+                        <th className="px-3 py-2.5 font-semibold">{t("table.driver")}</th>
+                        <th className="px-3 py-2.5 font-semibold">{t("table.team")}</th>
                         <th className="px-3 py-2.5 text-right font-semibold">
-                          Griglia
+                          {t("table.grid")}
                         </th>
                         <th className="px-3 py-2.5 text-right font-semibold">
-                          Giri
+                          {t("table.laps")}
                         </th>
-                        <th className="px-3 py-2.5 font-semibold">Gap</th>
+                        <th className="px-3 py-2.5 font-semibold">{t("live.colGap")}</th>
                         <th className="px-3 py-2.5 font-semibold">
-                          Intervallo
-                        </th>
-                        <th className="px-3 py-2.5 font-semibold">
-                          Ultimo giro
+                          {t("live.colInterval")}
                         </th>
                         <th className="px-3 py-2.5 font-semibold">
-                          Miglior giro
+                          {t("live.colLastLap")}
                         </th>
-                        <th className="px-3 py-2.5 font-semibold">Gomma</th>
+                        <th className="px-3 py-2.5 font-semibold">
+                          {t("live.colBestLap")}
+                        </th>
+                        <th className="px-3 py-2.5 font-semibold">{t("live.colTyre")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-line divide-y">
@@ -694,7 +697,7 @@ export default function LivePage() {
                   </table>
                 </div>
                 <p className="text-subtle mt-1.5 px-1 text-[11px] lg:hidden">
-                  Scorri orizzontalmente per vedere tutte le colonne.
+                  {t("common.scrollColumnsHorizontal")}
                 </p>
               </div>
             )}
@@ -704,12 +707,12 @@ export default function LivePage() {
             <section aria-labelledby="race-control-title">
               <SectionHeading
                 id="race-control-title"
-                eyebrow="Direzione gara"
-                title="Messaggi"
+                eyebrow={t("live.raceControlEyebrow")}
+                title={t("live.raceControlTitle")}
               />
               <div className="border-line bg-surface mt-3 max-h-80 space-y-3 overflow-y-auto rounded-2xl border p-4 shadow-sm">
                 {messages.length === 0 ? (
-                  <p className="text-muted text-sm">Nessun messaggio.</p>
+                  <p className="text-muted text-sm">{t("live.noMessages")}</p>
                 ) : (
                   messages.map((message, index) => (
                     <div
@@ -719,7 +722,7 @@ export default function LivePage() {
                       <p className="text-muted flex flex-wrap items-center gap-2 text-xs">
                         {message.lap !== null ? (
                           <span className="font-mono tabular-nums">
-                            G{message.lap}
+                            {t("live.lapShort", { lap: message.lap })}
                           </span>
                         ) : null}
                         {message.category !== null ? (
@@ -754,19 +757,19 @@ export default function LivePage() {
             <section aria-labelledby="flags-title">
               <SectionHeading
                 id="flags-title"
-                eyebrow="Pista"
-                title="Bandiere"
+                eyebrow={t("live.flagsEyebrow")}
+                title={t("live.flagsTitle")}
               />
               <div className="border-line bg-surface mt-3 flex min-h-24 flex-wrap content-start gap-2 rounded-2xl border p-4 shadow-sm">
                 {flags.length === 0 ? (
-                  <p className="text-muted text-sm">Nessuna bandiera attiva.</p>
+                  <p className="text-muted text-sm">{t("live.noFlags")}</p>
                 ) : (
                   flags.map((flag) => (
                     <span
                       key={flag}
                       className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${flagClasses(flag)}`}
                     >
-                      {formatTrackLabel(flag)}
+                      {formatTrackLabel(flag, t)}
                     </span>
                   ))
                 )}
@@ -782,9 +785,13 @@ export default function LivePage() {
 function RaceReferences({
   lastRace,
   nextRace,
+  locale,
+  t,
 }: {
   lastRace: Race | null;
   nextRace: Race | null;
+  locale: Locale;
+  t: Translate;
 }) {
   if (lastRace === null && nextRace === null) {
     return null;
@@ -793,16 +800,24 @@ function RaceReferences({
   return (
     <div className="mt-6 grid gap-3 sm:grid-cols-2">
       {lastRace !== null ? (
-        <RaceReferenceCard label="Ultima gara" race={lastRace} />
+        <RaceReferenceCard label={t("live.lastRace")} race={lastRace} locale={locale} />
       ) : null}
       {nextRace !== null ? (
-        <RaceReferenceCard label="Prossimo evento" race={nextRace} />
+        <RaceReferenceCard label={t("live.nextEvent")} race={nextRace} locale={locale} />
       ) : null}
     </div>
   );
 }
 
-function RaceReferenceCard({ label, race }: { label: string; race: Race }) {
+function RaceReferenceCard({
+  label,
+  race,
+  locale,
+}: {
+  label: string;
+  race: Race;
+  locale: Locale;
+}) {
   return (
     <Link
       href={`/seasons/${race.season}/races/${race.round}`}
@@ -815,8 +830,8 @@ function RaceReferenceCard({ label, race }: { label: string; race: Race }) {
         {race.name}
       </p>
       <p className="text-muted text-xs">
-        {formatRaceDate(race.date)} · {race.circuit.name} ·{" "}
-        {formatCircuitLocation(race.circuit)}
+        {formatRaceDate(race.date, locale)} · {race.circuit.name} ·{" "}
+        {formatCircuitLocation(race.circuit, locale)}
       </p>
     </Link>
   );

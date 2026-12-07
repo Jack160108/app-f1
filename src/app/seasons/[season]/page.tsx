@@ -7,21 +7,27 @@ import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
+import { createTranslator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/seasons/[season]">): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   return {
-    title: season === null ? "Stagione non valida" : `Stagione ${season}`,
+    title: season === null ? t("season.metaInvalid") : t("season.metaTitle", { season }),
   };
 }
 
 export default async function SeasonPage({
   params,
 }: PageProps<"/seasons/[season]">) {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
@@ -49,10 +55,10 @@ export default async function SeasonPage({
             Formula 1
           </p>
           <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-            Stagione {season}
+            {t("season.title", { season })}
           </h1>
           <p className="text-muted mt-2 text-sm">
-            {races.length} {races.length === 1 ? "gara" : "gare"} in calendario
+            {t("season.raceCountMany", { count: races.length })}
           </p>
         </div>
 
@@ -64,7 +70,7 @@ export default async function SeasonPage({
       </div>
 
       <div className="mt-6">
-        <RaceCalendar season={season} races={races} />
+        <RaceCalendar season={season} races={races} locale={locale} />
       </div>
     </div>
   );

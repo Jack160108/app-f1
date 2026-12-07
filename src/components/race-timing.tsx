@@ -7,6 +7,7 @@ import { formatDriverName } from "@/lib/format";
 import { parseLapTimeToMillis } from "@/lib/results";
 
 import { SectionHeading } from "./ui/section-heading";
+import { useI18n } from "./i18n-provider";
 
 interface RaceTimingProps {
   season: number;
@@ -75,6 +76,7 @@ function driverNames(results: readonly RaceResult[]): Map<string, string> {
 }
 
 export function RaceTiming({ season, round, results }: RaceTimingProps) {
+  const { t } = useI18n();
   const [state, setState] = useState<TimingState>({
     status: "loading",
     pitStops: null,
@@ -136,35 +138,43 @@ export function RaceTiming({ season, round, results }: RaceTimingProps) {
     >
       <SectionHeading
         id="race-timing-title"
-        eyebrow="Analisi"
-        title="Tempi sul giro e pit stop"
-        description="Miglior giro per pilota e soste ai box · Jolpica"
+        eyebrow={t("timing.eyebrow")}
+        title={t("timing.title")}
+        description={t("timing.description")}
       />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {bestLaps.length > 0 ? (
           <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
             <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-              Miglior giro
+              {t("timing.bestLap")}
             </h3>
             <div
               role="region"
-              aria-label="Migliori giri per pilota"
+              aria-label={t("timing.bestLapsAria")}
               tabIndex={0}
               className="border-line focus-visible:outline-accent mt-3 max-h-80 overflow-auto rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <table className="w-full min-w-[360px] text-left text-sm">
                 <thead className="bg-surface-muted text-subtle sticky top-0 z-10 text-[10px] tracking-[0.08em] uppercase">
                   <tr>
-                    <th className="px-3 py-2 font-semibold">Pos</th>
-                    <th className="px-3 py-2 font-semibold">Pilota</th>
-                    <th className="px-3 py-2 text-right font-semibold">
-                      Tempo
+                    <th className="px-3 py-2 font-semibold">
+                      {t("table.position")}
                     </th>
-                    <th className="px-3 py-2 text-right font-semibold">Giro</th>
-                    <th className="px-3 py-2 text-right font-semibold">Giri</th>
+                    <th className="px-3 py-2 font-semibold">
+                      {t("table.driver")}
+                    </th>
                     <th className="px-3 py-2 text-right font-semibold">
-                      Media
+                      {t("common.time")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      {t("timing.colLap")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      {t("timing.colLaps")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      {t("timing.colAverage")}
                     </th>
                   </tr>
                 </thead>
@@ -204,48 +214,50 @@ export function RaceTiming({ season, round, results }: RaceTimingProps) {
               </table>
             </div>
             <p className="text-subtle mt-1.5 px-1 text-[11px] xl:hidden">
-              Scorri per vedere tutte le colonne.
+              {t("common.scrollColumns")}
             </p>
           </section>
         ) : null}
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
-            Pit stop
+            {t("timing.pitStops")}
           </h3>
           {state.status === "loading" ? (
             <div className="text-muted mt-3 flex items-center gap-2 text-sm">
               <span className="border-line-strong border-t-accent inline-block size-4 animate-spin rounded-full border-2" />
-              Caricamento soste…
+              {t("timing.loading")}
             </div>
           ) : state.status === "error" ? (
             <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
-              Impossibile caricare i pit stop.
+              {t("timing.error")}
             </p>
           ) : state.pitStops.length === 0 ? (
             <p className="border-line-strong text-muted mt-3 rounded-xl border border-dashed px-4 py-6 text-center text-sm">
-              Nessun pit stop disponibile.
+              {t("timing.noPitStops")}
             </p>
           ) : (
             <>
               <div
                 role="region"
-                aria-label="Pit stop della gara"
+                aria-label={t("timing.pitStopsAria")}
                 tabIndex={0}
                 className="border-line focus-visible:outline-accent mt-3 max-h-80 overflow-auto rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <table className="w-full min-w-[320px] text-left text-sm">
                   <thead className="bg-surface-muted text-subtle sticky top-0 z-10 text-[10px] tracking-[0.08em] uppercase">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">Pilota</th>
-                      <th className="px-3 py-2 text-right font-semibold">
-                        Giro
+                      <th className="px-3 py-2 font-semibold">
+                        {t("table.driver")}
                       </th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        Sosta
+                        {t("timing.colLap")}
                       </th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        Durata
+                        {t("timing.colStop")}
+                      </th>
+                      <th className="px-3 py-2 text-right font-semibold">
+                        {t("timing.colDuration")}
                       </th>
                     </tr>
                   </thead>
@@ -275,7 +287,7 @@ export function RaceTiming({ season, round, results }: RaceTimingProps) {
                 </table>
               </div>
               <p className="text-subtle mt-1.5 px-1 text-[11px] xl:hidden">
-                Scorri per vedere tutte le colonne.
+                {t("common.scrollColumns")}
               </p>
             </>
           )}

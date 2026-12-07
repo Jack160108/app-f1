@@ -24,7 +24,7 @@ describe("DriverStandingsTable", () => {
 
     expect(screen.getByText("Red Bull")).toBeInTheDocument();
     expect(screen.queryByText("Object")).toBeNull();
-    expect(screen.getByText("Dutch")).toBeInTheDocument();
+    expect(screen.getByText("Olandese")).toBeInTheDocument();
   });
 
   it("joins multiple constructors", () => {

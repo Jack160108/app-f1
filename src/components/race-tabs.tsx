@@ -7,6 +7,8 @@ import type { QualifyingResult, RaceResult, SprintResult } from "@/domain";
 import { QualifyingResultsTable } from "./qualifying-results-table";
 import { RaceResultsTable } from "./race-results-table";
 import { SectionHeading } from "./ui/section-heading";
+import { useI18n } from "./i18n-provider";
+import type { MessageKey } from "@/lib/i18n";
 
 interface RaceTabsProps {
   results: readonly RaceResult[];
@@ -17,10 +19,13 @@ interface RaceTabsProps {
 type TabId = "race" | "qualifying" | "sprint";
 
 export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "race", label: "Gara" },
-    { id: "qualifying", label: "Qualifica" },
-    ...(sprint.length > 0 ? [{ id: "sprint" as const, label: "Sprint" }] : []),
+  const { t } = useI18n();
+  const tabs: { id: TabId; labelKey: MessageKey }[] = [
+    { id: "race", labelKey: "raceTabs.race" },
+    { id: "qualifying", labelKey: "raceTabs.qualifying" },
+    ...(sprint.length > 0
+      ? [{ id: "sprint" as const, labelKey: "raceTabs.sprint" as const }]
+      : []),
   ];
   const [activeTab, setActiveTab] = useState<TabId>("race");
 
@@ -43,13 +48,13 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <SectionHeading
-          eyebrow="Gara"
-          title="Risultati"
-          description="Gara, qualifica e sprint quando disponibili."
+          eyebrow={t("raceTabs.eyebrow")}
+          title={t("raceTabs.title")}
+          description={t("raceTabs.description")}
         />
         <div
           role="tablist"
-          aria-label="Risultati della gara"
+          aria-label={t("raceTabs.aria")}
           onKeyDown={handleKeyDown}
           className="border-line bg-surface flex shrink-0 gap-1 overflow-x-auto rounded-full border p-1 shadow-sm"
         >
@@ -72,7 +77,7 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
                     : "text-muted hover:bg-surface-muted hover:text-ink"
                 }`}
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             );
           })}
@@ -90,8 +95,8 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
         >
           <RaceResultsTable
             results={results}
-            caption="Risultati della gara"
-            emptyMessage="Nessun risultato disponibile per questa gara."
+            caption={t("raceTabs.raceCaption")}
+            emptyMessage={t("raceTabs.raceEmpty")}
           />
         </div>
 
@@ -117,8 +122,8 @@ export function RaceTabs({ results, qualifying, sprint }: RaceTabsProps) {
           >
             <RaceResultsTable
               results={sprint}
-              caption="Risultati dello sprint"
-              emptyMessage="Nessun risultato disponibile per lo sprint."
+              caption={t("raceTabs.sprintCaption")}
+              emptyMessage={t("raceTabs.sprintEmpty")}
             />
           </div>
         ) : null}

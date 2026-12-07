@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useI18n } from "./i18n-provider";
+import type { MessageKey } from "@/lib/i18n";
+
 interface SeasonNavProps {
   season: number;
   className?: string;
@@ -10,6 +13,7 @@ interface SeasonNavProps {
 
 export function SeasonNav({ season, className }: SeasonNavProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const calendarHref = `/seasons/${season}`;
   const standingsHref = `${calendarHref}/standings`;
   const isStandings =
@@ -19,14 +23,18 @@ export function SeasonNav({ season, className }: SeasonNavProps) {
     pathname.startsWith(`${calendarHref}/constructors/`);
   const isCalendar = pathname === calendarHref;
 
-  const items = [
-    { href: calendarHref, label: "Calendario", active: isCalendar },
-    { href: standingsHref, label: "Classifiche", active: isStandings },
+  const items: ReadonlyArray<{
+    href: string;
+    labelKey: MessageKey;
+    active: boolean;
+  }> = [
+    { href: calendarHref, labelKey: "nav.calendar", active: isCalendar },
+    { href: standingsHref, labelKey: "common.standings", active: isStandings },
   ];
 
   return (
     <nav
-      aria-label={`Sezioni della stagione ${season}`}
+      aria-label={t("nav.seasonSections", { season })}
       className={`border-line bg-surface inline-flex w-fit items-center gap-1 rounded-full border p-1 shadow-sm ${className ?? ""}`}
     >
       {items.map((item) => (
@@ -40,7 +48,7 @@ export function SeasonNav({ season, className }: SeasonNavProps) {
               : "text-muted hover:bg-surface-muted hover:text-ink"
           }`}
         >
-          {item.label}
+          {t(item.labelKey)}
         </Link>
       ))}
     </nav>

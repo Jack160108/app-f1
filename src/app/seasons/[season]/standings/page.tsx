@@ -8,24 +8,30 @@ import { SeasonSelector } from "@/components/season-selector";
 import { StandingsTabs } from "@/components/standings-tabs";
 import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
+import { createTranslator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/seasons/[season]/standings">): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam } = await params;
   const season = parseSeasonValue(seasonParam);
 
   if (season === null) {
-    return { title: "Stagione non valida" };
+    return { title: t("season.metaInvalid") };
   }
 
-  return { title: `Classifica • Stagione ${season}` };
+  return { title: t("standings.metaTitle", { season }) };
 }
 
 export default async function StandingsPage({
   params,
   searchParams,
 }: PageProps<"/seasons/[season]/standings">) {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const { season: seasonParam } = await params;
   const query = await searchParams;
   const season = parseSeasonValue(seasonParam);
@@ -66,12 +72,12 @@ export default async function StandingsPage({
             Formula 1
           </p>
           <h1 className="text-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-            Classifica piloti e costruttori
+            {t("standings.title")}
           </h1>
           <p className="text-muted mt-2 text-sm">
             {selectedRound === null
-              ? `Risultati della stagione ${season}`
-              : `Classifica dopo il round ${selectedRound} della stagione ${season}`}
+              ? t("standings.seasonSummary", { season })
+              : t("standings.afterRound", { round: selectedRound, season })}
           </p>
         </div>
 
