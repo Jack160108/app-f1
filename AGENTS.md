@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **Nessuno** — MP20 (evoluzione campionato) completato |
-| Ultimo completato | MP20 Evoluzione campionato: progressione derivata dai risultati gara/sprint paginati (~5–8 richieste), grafico SVG accessibile + tabella, limiter Jolpica 2/s + 500/h |
-| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A16 qualità continua o A7 head-to-head), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
+| Mini-progetto corrente | **MP21 (cache durevole progressione) completato**; prossimo MP22 (status 404) |
+| Ultimo completato | MP21 Cache durevole progressione: `unstable_cache` (Next Data Cache) su `getSeasonProgression`, 30g stagioni concluse / 10m corrente |
+| Prossima azione concreta | Implementare MP22: status HTTP 404 reale per gare/stagioni/entità inesistenti nonostante PPR/streaming; poi gate e deploy |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `HEAD` (MP19+MP20: local favorites + championship progression) |
+| Ultimo commit | `HEAD` (MP21: durable championship progression cache) |
 
 ---
 
@@ -138,6 +138,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP18 Ricerca globale `[x]`** — route `/api/search` con scoring puro in `src/lib/search.ts` e risultati normalizzati `{type,id,label,detail,href}` per piloti/team/gare/stagioni della stagione più recente, cache breve; `SearchPalette` client con `Cmd/Ctrl+K`, debounce, `AbortController`, frecce/Invio, focus trap e `aria-*`; DoD: test funzione/route/componente, E2E palette, lint/typecheck/test/build verdi.
 - **MP19 Preferiti locali `[x]`** — `localStorage` per piloti/team, stella accessibile su righe classifiche e pagine entità, sezione "Il tuo garage" nel calendario stagione con migrazione chiave legacy; DoD: test add/remove/persistenza, nessun mismatch idratazione, lint/typecheck/test/build verdi.
 - **MP20 Evoluzione campionato per round `[x]`** — dominio `ChampionshipProgression`, provider `getSeasonProgression`, componente `ChampionshipChart` SVG accessibile con tabella equivalente, integrazione in pagina classifiche; DoD: test aggregazione con fixture multi-round, route/provider test, E2E, lint/typecheck/test/build verdi.
+- **MP21 Cache durevole progressione `[x]`** — wrapper `unstable_cache` (Next Data Cache) attorno a `getSeasonProgression`, TTL 30g per stagioni concluse e 10m per la corrente; la pagina classifiche usa il wrapper dentro `Suspense`; DoD: test selezione stagione/TTL/cache hit, lint/typecheck/test/build/E2E verdi, smoke produzione senza timeout a freddo.
 
 ---
 
@@ -180,6 +181,8 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | MP20 | Progressione derivata dai risultati gara/sprint paginati (`/{season}/results/`, `/{season}/sprint/`) invece delle classifiche per round | Le classifiche per round richiedono ~2×round richieste e Cloudflare blocca dopo ~20–30 richieste ravvicinate; i risultati di stagione costano 5–8 richieste e i totali coincidono con le classifiche ufficiali (verificato 2019 e 2023) |
 | 2026-12-10 | MP20 | Grafico disponibile solo dal 1991 (`PROGRESSION_MIN_SEASON`) | Prima del 1991 esistono punteggi scartati/non ricostruibili sommando i risultati gara |
 | 2026-12-10 | Rate limit | Limiter Jolpica composito 2 req/s (burst 1) + tetto 500/h; `retry_after` letto anche dal body JSON | Il vecchio bucket 500/h diluiva 44 richieste in ~5 min; 4/s in burst causava 429; la pagina classifiche resta usabile con `Suspense` e `maxDuration = 60` |
+| 2026-12-10 | MP21 | `getSeasonProgression` avvolto in `unstable_cache` (Next Data Cache) con chiave per stagione, TTL 30g concluse / 10m corrente | La cache file `.cache/` non persiste nelle funzioni serverless Vercel; `unstable_cache` persiste tra richieste e deploy, evitando refetch e timeout/429 a freddo. Scelto `unstable_cache` invece di `use cache` perché su serverless la cache in memoria non sopravvive alle richieste |
+| 2026-12-10 | MP21 | Wrapper in `src/lib/progression-cache.ts` con `isActiveSeason` puro e due cache (completed/active) | TTL diversi per stagione senza rendere il provider dipendente da Next; testabile con mock di `next/cache` |
 
 ---
 
@@ -204,6 +207,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-09 | deepseek-v4.1-flash-free | MP19 | Preferiti locali: `localStorage` per piloti/team, stella su righe classifiche e pagine entità, sezione "Il tuo garage" nel calendario stagione, migrazione legacy; 261 test unit verdi, build ok | Commit e verificare deploy; scegliere prossimo MP (es. A6 evoluzione campionato o A16 qualità continua) |
 | 2026-12-09 | deepseek-v4.1-flash-free | MP20 | Evoluzione campionato: dominio `ChampionshipProgression`, provider `getSeasonProgression` (aggregazione pura cumulativa), grafico SVG accessibile con tabella equivalente e i18n it/en nella pagina classifiche; 270 test unit verdi, 4 E2E verdi, lint/typecheck/build verdi | Commit e verificare deploy; scegliere prossimo MP (es. A16 qualità continua) |
 | 2026-12-10 | deepseek-v4.1-flash-free | verifica MP20 | Scoperto che le classifiche per round (~44 richieste) andavano in 429/5 min; riscritta la progressione sui risultati gara/sprint paginati (~5–8 richieste), limiter 2/s + 500/h con `retry_after` dal body, `Suspense`/skeleton e `maxDuration = 60`; validati i totali 2019 e 2023 contro le classifiche, 275 test unit, 4 E2E, build verdi, smoke reale 2018 in 3,3s | Verificare deploy Vercel; scegliere prossimo MP |
+| 2026-12-10 | deepseek-v4.1-flash-free | MP21 | Cache durevole della progressione con `unstable_cache` (Data Cache Next): 30g concluse / 10m corrente, wrapper `src/lib/progression-cache.ts`, pagina classifiche aggiornata; 287 test unit verdi, 4 E2E, lint/typecheck/build verdi | Commit; poi MP22 status 404; verificare in produzione che il primo hit dopo deploy non vada in timeout |
 
 ---
 
