@@ -76,6 +76,30 @@ describe("createHttpClient", () => {
     expect(delays).toEqual([2000]);
   });
 
+  it("retries on 429 and honors a retry_after value in the JSON body", async () => {
+    const stub = createFetchStub((_url, _init, callIndex) =>
+      callIndex === 0
+        ? createJsonResponse(
+            { error_code: 1015, retry_after: 3 },
+            { status: 429 },
+          )
+        : createJsonResponse({ ok: true }),
+    );
+    const { delays, sleep } = createSleepSpy();
+    const client = createHttpClient({
+      fetch: stub.fetch,
+      sleep,
+      random: () => 0,
+      maxRetries: 1,
+    });
+
+    const result = await client.getJson("https://example.com/data");
+
+    expect(result).toEqual({ ok: true });
+    expect(stub.calls).toHaveLength(2);
+    expect(delays).toEqual([3000]);
+  });
+
   it("does not retry non-retryable HTTP errors", async () => {
     const stub = createFetchStub(() =>
       createJsonResponse({ message: "missing" }, { status: 404 }),

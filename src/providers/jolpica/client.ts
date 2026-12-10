@@ -4,7 +4,11 @@ import type { ZodError } from "zod";
 import { createMemoryCache, type Cache, type CacheLookup } from "@/lib/cache";
 import { createCacheTtlPolicy, type CacheTtlPolicy } from "@/lib/cache-ttl";
 import type { HttpClient } from "@/lib/http";
-import { TokenBucketRateLimiter, type RateLimiter } from "@/lib/rate-limiter";
+import {
+  CompositeRateLimiter,
+  TokenBucketRateLimiter,
+  type RateLimiter,
+} from "@/lib/rate-limiter";
 
 import {
   rawConstructorStandingsResponseSchema,
@@ -33,11 +37,23 @@ import {
 
 export const JOLPICA_BASE_URL = "https://api.jolpi.ca/ergast/f1/";
 export const JOLPICA_USER_AGENT = "PITWALL/0.1.0";
-export const JOLPICA_RATE_LIMIT = {
-  burst: 4,
+export const JOLPICA_PER_SECOND_LIMIT = {
+  burst: 1,
+  sustained: 2,
+  sustainedIntervalMs: 1000,
+} as const;
+export const JOLPICA_HOURLY_LIMIT = {
+  burst: 500,
   sustained: 500,
   sustainedIntervalMs: 60 * 60 * 1000,
 } as const;
+
+export function createJolpicaRateLimiter(): RateLimiter {
+  return new CompositeRateLimiter([
+    new TokenBucketRateLimiter(JOLPICA_PER_SECOND_LIMIT),
+    new TokenBucketRateLimiter(JOLPICA_HOURLY_LIMIT),
+  ]);
+}
 
 const MAX_PAGE_SIZE = 100;
 
@@ -79,6 +95,8 @@ export interface JolpicaClient {
     season: number,
     constructorId: string,
   ): Promise<RawRaceWithResults[]>;
+  getSeasonResults(season: number): Promise<RawRaceWithResults[]>;
+  getSeasonSprintResults(season: number): Promise<RawRaceWithSprint[]>;
 }
 
 export class JolpicaResponseError extends Error {
@@ -232,8 +250,7 @@ export function createJolpicaClient(
   const baseUrl = trimmedBaseUrl.endsWith("/")
     ? trimmedBaseUrl
     : `${trimmedBaseUrl}/`;
-  const rateLimiter =
-    options.rateLimiter ?? new TokenBucketRateLimiter(JOLPICA_RATE_LIMIT);
+  const rateLimiter = options.rateLimiter ?? createJolpicaRateLimiter();
   const cache =
     options.cache === undefined ? createMemoryCache() : options.cache;
   const cacheTtl = options.cacheTtl ?? createCacheTtlPolicy();
@@ -496,6 +513,42 @@ export function createJolpicaClient(
         pages.map((page) => page.MRData.RaceTable.Races),
         (race) => race.Results,
         (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getSeasonResults(season) {
+      assertSeason(season);
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const path = `${baseUrl}${season}/results/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawResultsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getSeasonSprintResults(season) {
+      assertSeason(season);
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const path = `${baseUrl}${season}/sprint/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawSprintResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithSprint, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.SprintResults,
+        (race, SprintResults) => ({ ...race, SprintResults }),
       );
     },
   };

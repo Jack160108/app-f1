@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **Nessuno** — MP18 (ricerca globale) completato |
-| Ultimo completato | MP18 Ricerca globale con command palette (`Cmd/Ctrl+K`), risultati per piloti/team/gare/stagioni della stagione più recente |
-| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A3 preferiti o A6 evoluzione campionato), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
+| Mini-progetto corrente | **Nessuno** — MP20 (evoluzione campionato) completato |
+| Ultimo completato | MP20 Evoluzione campionato: progressione derivata dai risultati gara/sprint paginati (~5–8 richieste), grafico SVG accessibile + tabella, limiter Jolpica 2/s + 500/h |
+| Prossima azione concreta | Scegliere un MP dal backlog aggiunte (sezione 7, es. A16 qualità continua o A7 head-to-head), promuoverlo in sezione 4 e implementarlo; verificare deploy Vercel |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `820e2c2` fix: ignore stale search responses |
+| Ultimo commit | `HEAD` (MP19+MP20: local favorites + championship progression) |
 
 ---
 
@@ -136,6 +136,8 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP16 Internazionalizzazione EN `[x]`** — dizionario `en` completo, `I18nProvider` client con cookie + `localStorage`, switch lingua nell'header, formattazione date/numeri/status per locale, traduzione di pagine entità, error/loading/not-found; DoD: chiavi `it`/`en` allineate, switch persistente dopo reload, lint/typecheck/test/build verdi.
 - **MP17 Prossima gara + countdown `[x]`** — `findNextRace`/`findLatestRace` puri in `src/lib/schedule.ts`, `NextRaceCard` + `NextRaceCountdown` client (SSR coerente, tick 1s), mostrata nella stagione corrente con badge sprint e fallback "ultima gara" a fine stagione; DoD: test funzione (prima/durante/dopo stagione, timezone), test componente, lint/typecheck/test/build verdi.
 - **MP18 Ricerca globale `[x]`** — route `/api/search` con scoring puro in `src/lib/search.ts` e risultati normalizzati `{type,id,label,detail,href}` per piloti/team/gare/stagioni della stagione più recente, cache breve; `SearchPalette` client con `Cmd/Ctrl+K`, debounce, `AbortController`, frecce/Invio, focus trap e `aria-*`; DoD: test funzione/route/componente, E2E palette, lint/typecheck/test/build verdi.
+- **MP19 Preferiti locali `[x]`** — `localStorage` per piloti/team, stella accessibile su righe classifiche e pagine entità, sezione "Il tuo garage" nel calendario stagione con migrazione chiave legacy; DoD: test add/remove/persistenza, nessun mismatch idratazione, lint/typecheck/test/build verdi.
+- **MP20 Evoluzione campionato per round `[x]`** — dominio `ChampionshipProgression`, provider `getSeasonProgression`, componente `ChampionshipChart` SVG accessibile con tabella equivalente, integrazione in pagina classifiche; DoD: test aggregazione con fixture multi-round, route/provider test, E2E, lint/typecheck/test/build verdi.
 
 ---
 
@@ -173,6 +175,11 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-07 | MP18 | Ricerca limitata alla stagione più recente (classifiche + calendario) più l'elenco stagioni; scoring puro lato server e route `/api/search` con cache 60s | Copre i bisogni senza moltiplicare le richieste Jolpica su tutte le stagioni |
 | 2026-12-07 | MP18 | Palette client con debounce 200 ms, `AbortController`, focus trap e `aria-activedescendant`; nessuna dipendenza nuova | Evita richieste per ogni tasto, gestisce richieste annullate e mantiene l'accessibilità |
 | 2026-12-07 | CI | Node 22 in GitHub Actions e `engines.node >=22.19.0` | `undici@8.14.0` (via jsdom) richiede Node >=22.19: con Node 20 i worker Vitest non partono e la CI fallisce |
+| 2026-12-09 | MP20 | Progressione basata sulle classifiche cumulative per round (`totalPoints` = `standing.points`), senza sommare i punti | Le standings Jolpica per round sono già cumulative: sommarle gonfiava i totali |
+| 2026-12-09 | MP20 | `getSeasonProgression` carica calendario + classifiche di tutti i round in parallelo; grafico mostrato solo nella vista stagione intera con degrado `catch → null` | Costo dati elevato (2×round) per stagione: cache per stagione e nessun blocco della pagina dei round singoli |
+| 2026-12-10 | MP20 | Progressione derivata dai risultati gara/sprint paginati (`/{season}/results/`, `/{season}/sprint/`) invece delle classifiche per round | Le classifiche per round richiedono ~2×round richieste e Cloudflare blocca dopo ~20–30 richieste ravvicinate; i risultati di stagione costano 5–8 richieste e i totali coincidono con le classifiche ufficiali (verificato 2019 e 2023) |
+| 2026-12-10 | MP20 | Grafico disponibile solo dal 1991 (`PROGRESSION_MIN_SEASON`) | Prima del 1991 esistono punteggi scartati/non ricostruibili sommando i risultati gara |
+| 2026-12-10 | Rate limit | Limiter Jolpica composito 2 req/s (burst 1) + tetto 500/h; `retry_after` letto anche dal body JSON | Il vecchio bucket 500/h diluiva 44 richieste in ~5 min; 4/s in burst causava 429; la pagina classifiche resta usabile con `Suspense` e `maxDuration = 60` |
 
 ---
 
@@ -194,6 +201,9 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-07 | deepseek-v4.1-flash-free | MP17 | Committata la localizzazione dei nomi sessione (1f4d007); poi scheda prossima gara + countdown nella stagione corrente: helper puri `findNextRace`/`findLatestRace`/`splitCountdown`, `NextRaceCard`/`NextRaceCountdown` (SSR coerente), badge sprint, fallback ultima gara, i18n it/en; 243 test unit verdi, build ok; E2E non rieseguiti (lock del dev server su :3001) | Committare e verificare deploy; scegliere prossimo MP (es. A2 ricerca globale o A3 preferiti) |
 | 2026-12-07 | deepseek-v4.1-flash-free | verifica | Push dei 3 commit MP16/MP17; aggiunto script `test:e2e`; lint, typecheck, 243 test, build verdi; E2E rieseguiti (2/2) fermando e riavviando il dev server su :3001 | Verificare deploy Vercel; committare lo script `test:e2e` e l'aggiornamento AGENTS; scegliere prossimo MP (es. A2) |
 | 2026-12-07 | deepseek-v4.1-flash-free | MP18 | Ricerca globale: scoring puro, route `/api/search` cache 60s, palette `Cmd/Ctrl+K` con debounce/AbortController/focus trap e i18n it/en; 261 test unit verdi, 3 E2E verdi, lint/typecheck/build verdi | Push e verifica deploy; scegliere A3 preferiti o A6 evoluzione campionato |
+| 2026-12-09 | deepseek-v4.1-flash-free | MP19 | Preferiti locali: `localStorage` per piloti/team, stella su righe classifiche e pagine entità, sezione "Il tuo garage" nel calendario stagione, migrazione legacy; 261 test unit verdi, build ok | Commit e verificare deploy; scegliere prossimo MP (es. A6 evoluzione campionato o A16 qualità continua) |
+| 2026-12-09 | deepseek-v4.1-flash-free | MP20 | Evoluzione campionato: dominio `ChampionshipProgression`, provider `getSeasonProgression` (aggregazione pura cumulativa), grafico SVG accessibile con tabella equivalente e i18n it/en nella pagina classifiche; 270 test unit verdi, 4 E2E verdi, lint/typecheck/build verdi | Commit e verificare deploy; scegliere prossimo MP (es. A16 qualità continua) |
+| 2026-12-10 | deepseek-v4.1-flash-free | verifica MP20 | Scoperto che le classifiche per round (~44 richieste) andavano in 429/5 min; riscritta la progressione sui risultati gara/sprint paginati (~5–8 richieste), limiter 2/s + 500/h con `retry_after` dal body, `Suspense`/skeleton e `maxDuration = 60`; validati i totali 2019 e 2023 contro le classifiche, 275 test unit, 4 E2E, build verdi, smoke reale 2018 in 3,3s | Verificare deploy Vercel; scegliere prossimo MP |
 
 ---
 
@@ -210,12 +220,12 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 
 | ID | Aggiunta | Priorità | Sforzo | Fonte dati |
 | --- | --- | --- | --- | --- |
-| A1 | i18n inglese + switch lingua | Alta | S | - |
-| A2 | Ricerca globale (command palette) | Alta | M | Jolpica (cache) |
-| A3 | Preferiti locali | Alta | S | - |
-| A4 | Prossima gara + countdown | Alta | S | Jolpica |
+| A1 | i18n inglese + switch lingua (completata: MP16) | Alta | S | - |
+| A2 | Ricerca globale (command palette) (completata: MP18) | Alta | M | Jolpica (cache) |
+| A3 | Preferiti locali (completata: MP19) | Alta | S | - |
+| A4 | Prossima gara + countdown (completata: MP17) | Alta | S | Jolpica |
 | A5 | Condivisione + OG image | Media | M | - |
-| A6 | Evoluzione del campionato per round | Alta | M | Jolpica |
+| A6 | Evoluzione del campionato per round (completata: MP20) | Alta | M | Jolpica |
 | A7 | Head-to-head tra piloti | Media | M | Jolpica |
 | A8 | Statistiche carriera pilota | Media | M | Jolpica |
 | A9 | Pagina circuito | Media | M | Jolpica + `src/data` |
@@ -260,16 +270,16 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   test tastiera/focus, E2E che apre la palette e naviga a un pilota.
 - **Sforzo/rischi:** M; attenzione a non moltiplicare le richieste Jolpica → cache e limite.
 
-#### A3 — Preferiti locali
+#### A3 — Preferiti locali (completata: MP19)
 
 - **Obiettivo:** fissare piloti/team senza account e ritrovarli in home e classifiche.
 - **Dati:** nessuna API; solo `localStorage`, nessun dato personale inviato al server.
 - **Progetto:** hook `useFavorites` + context, stella accessibile su righe classifiche e
-  pagine entità, sezione "Preferiti" in home con fallback se vuota. Gestire idratazione
-  SSR (render neutro al primo paint) e migrazione semplice della chiave storage.
+  pagine entità, sezione "Il tuo garage" nel calendario stagione con migrazione chiave legacy.
 - **File:** `src/lib/favorites.ts`, `src/components/favorite-button.tsx`,
+  `src/components/favorites-provider.tsx`, `src/components/favorites-section.tsx`,
   `src/components/driver-standings-table.tsx`, `constructor-standings-table.tsx`,
-  pagine entità, home.
+  pagine entità, calendario stagione.
 - **Test/DoD:** test jsdom add/remove/persistenza, nessun mismatch di idratazione,
   stato vuoto tradotto.
 - **Sforzo/rischi:** S; rischio hydration → leggere storage solo dopo mount.
@@ -300,14 +310,16 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   nessuna immagine generata a runtime per dati non disponibili (fallback).
 - **Sforzo/rischi:** M; `ImageResponse` richiede font/asset compatibili con l'edge/runtime.
 
-#### A6 — Evoluzione del campionato per round
+#### A6 — Evoluzione del campionato per round (completata: MP20)
 
 - **Obiettivo:** grafico a linee dei punti piloti/team round per round.
-- **Dati:** Jolpica classifiche per round (`/{season}/{round}/driverstandings|constructorstandings/`);
-  molte richieste → cache lunga per stagioni concluse, breve per la corrente.
-- **Progetto:** dominio `ChampionshipProgression` + funzione pura che aggrega le classifiche;
-  metodo provider `getSeasonProgression` (o route dedicata) con limiter e cache; componente
-  SVG accessibile (tabella equivalente per screen reader e fallback). Filtro top N piloti/team.
+- **Dati:** Jolpica risultati gara e sprint di stagione paginati (`/{season}/results/`,
+  `/{season}/sprint/`); ~5–8 richieste per stagione, cache lunga per stagioni concluse.
+- **Progetto:** dominio `ChampionshipProgression` + funzione pura che aggrega i punti dei
+  risultati; metodo provider `getSeasonProgression` con limiter e cache; componente
+  SVG accessibile (tabella equivalente per screen reader e fallback) con filtro top N.
+  Disponibile dal 1991 (`PROGRESSION_MIN_SEASON`): prima i punteggi scartati non sono
+  ricostruibili dai risultati.
 - **File:** `src/domain/standing.ts`, `src/providers/types.ts`,
   `src/providers/jolpica/{client,provider}.ts`, `src/components/championship-chart.tsx`,
   pagina classifiche.

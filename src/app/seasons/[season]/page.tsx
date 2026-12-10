@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { FavoritesSection } from "@/components/favorites-section";
 import { NextRaceCard } from "@/components/next-race-card";
 import { RaceCalendar } from "@/components/race-calendar";
 import { SeasonNav } from "@/components/season-nav";
@@ -77,6 +78,10 @@ export default async function SeasonPage({
 
       <div className="mt-6">
         <SeasonNav season={season} />
+      </div>
+
+      <div className="mt-6">
+        <FavoritesSection season={season} />
       </div>
 
       {featuredRace !== null ? (

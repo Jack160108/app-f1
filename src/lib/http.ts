@@ -85,6 +85,36 @@ function parseRetryAfter(
   return undefined;
 }
 
+function parseRetryAfterFromBody(
+  body: string | undefined,
+  nowMs: number,
+): number | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+
+  if (typeof payload !== "object" || payload === null) {
+    return undefined;
+  }
+
+  const value = (payload as Record<string, unknown>).retry_after;
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value * 1000;
+  }
+  if (typeof value === "string") {
+    return parseRetryAfter(value, nowMs);
+  }
+
+  return undefined;
+}
+
 async function readErrorBody(response: Response): Promise<string | undefined> {
   try {
     const text = await response.text();
@@ -188,10 +218,9 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       if (!response.ok) {
         const body = await readErrorBody(response);
         if (isRetryableStatus(response.status) && attempt < maxRetries) {
-          const retryAfterMs = parseRetryAfter(
-            response.headers.get("retry-after"),
-            now(),
-          );
+          const retryAfterMs =
+            parseRetryAfter(response.headers.get("retry-after"), now()) ??
+            parseRetryAfterFromBody(body, now());
           await sleep(backoffDelay(attempt, retryAfterMs));
           continue;
         }

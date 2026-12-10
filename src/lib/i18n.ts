@@ -103,6 +103,34 @@ const it = {
   "nextRace.viewRace": "Dettagli gara",
   "nextRace.dayShort": "g",
 
+  "chart.eyebrow": "Campionato",
+  "chart.title": "Evoluzione del campionato",
+  "chart.description": "Punti accumulati round per round durante la stagione.",
+  "chart.loading": "Caricamento dell'evoluzione del campionato…",
+  "chart.tabGroupAria": "Scegli tra piloti e costruttori",
+  "chart.tabDrivers": "Piloti",
+  "chart.tabConstructors": "Costruttori",
+  "chart.topLabel": "Mostra",
+  "chart.ariaDrivers":
+    "Grafico dell'evoluzione dei punti dei piloti nella stagione {season}",
+  "chart.ariaConstructors":
+    "Grafico dell'evoluzione dei punti dei costruttori nella stagione {season}",
+  "chart.tableSummary": "Mostra la tabella dei dati",
+  "chart.captionDrivers":
+    "Punti accumulati dai piloti round per round, stagione {season}",
+  "chart.captionConstructors":
+    "Punti accumulati dai costruttori round per round, stagione {season}",
+
+  "favorites.eyebrow": "Il tuo garage",
+  "favorites.title": "Preferiti",
+  "favorites.description":
+    "Piloti e team che segui, salvati solo su questo dispositivo.",
+  "favorites.empty":
+    "Nessun preferito. Tocca la stella accanto a un pilota o a un team.",
+  "favorites.add": "Aggiungi {name} ai preferiti",
+  "favorites.remove": "Rimuovi {name} dai preferiti",
+  "favorites.season": "Preferiti per la stagione {season}",
+
   "seasonSelector.label": "Stagione",
   "seasonSelector.aria": "Seleziona stagione",
   "seasonSelector.loading": "Caricamento della stagione",
@@ -562,6 +590,34 @@ const en: Record<MessageKey, string> = {
   "nextRace.inProgress": "In progress",
   "nextRace.viewRace": "Race details",
   "nextRace.dayShort": "d",
+
+  "chart.eyebrow": "Championship",
+  "chart.title": "Championship progression",
+  "chart.description": "Points accumulated round by round across the season.",
+  "chart.loading": "Loading championship progression…",
+  "chart.tabGroupAria": "Choose between drivers and constructors",
+  "chart.tabDrivers": "Drivers",
+  "chart.tabConstructors": "Constructors",
+  "chart.topLabel": "Show",
+  "chart.ariaDrivers":
+    "Chart of the drivers' points progression in the {season} season",
+  "chart.ariaConstructors":
+    "Chart of the constructors' points progression in the {season} season",
+  "chart.tableSummary": "Show the data table",
+  "chart.captionDrivers":
+    "Points accumulated by drivers round by round, {season} season",
+  "chart.captionConstructors":
+    "Points accumulated by constructors round by round, {season} season",
+
+  "favorites.eyebrow": "Your garage",
+  "favorites.title": "Favorites",
+  "favorites.description":
+    "Drivers and teams you follow, saved only on this device.",
+  "favorites.empty":
+    "No favorites yet. Tap the star next to a driver or a team.",
+  "favorites.add": "Add {name} to favorites",
+  "favorites.remove": "Remove {name} from favorites",
+  "favorites.season": "Favorites for the {season} season",
 
   "seasonSelector.label": "Season",
   "seasonSelector.aria": "Select season",

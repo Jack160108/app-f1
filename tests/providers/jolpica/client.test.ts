@@ -212,6 +212,42 @@ describe("Jolpica client", () => {
     expect(races[0]?.SprintResults[0]?.Driver.driverId).toBe("perez");
   });
 
+  it("merges all season results across pages", async () => {
+    const { client, stub } = createClient(
+      {
+        "/ergast/f1/2023/results/?limit=10&offset=0": loadFixture(
+          "jolpica",
+          "race-results-2023-01-page-1.json",
+        ),
+        "/ergast/f1/2023/results/?limit=10&offset=10": loadFixture(
+          "jolpica",
+          "race-results-2023-01-page-2.json",
+        ),
+      },
+      { pageSize: 10 },
+    );
+
+    const races = await client.getSeasonResults(2023);
+
+    expect(races).toHaveLength(1);
+    expect(races[0]?.Results).toHaveLength(20);
+    expect(stub.calls).toHaveLength(2);
+  });
+
+  it("fetches all sprint results for a season", async () => {
+    const { client } = createClient({
+      "/ergast/f1/2023/sprint/?limit=100&offset=0": loadFixture(
+        "jolpica",
+        "sprint-2023-04.json",
+      ),
+    });
+
+    const races = await client.getSeasonSprintResults(2023);
+
+    expect(races[0]?.round).toBe("4");
+    expect(races[0]?.SprintResults).toHaveLength(20);
+  });
+
   it("fetches driver standings and keeps missing positions", async () => {
     const { client } = createClient({
       "/ergast/f1/1950/driverstandings/?limit=100&offset=0": loadFixture(

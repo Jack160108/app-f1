@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { DriverFavoriteButton } from "@/components/driver-favorite-button";
 import { DriverSeasonTable } from "@/components/driver-season-table";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
@@ -130,6 +131,11 @@ export default async function DriverPage({
                   {driver.code}
                 </span>
               ) : null}
+              <DriverFavoriteButton
+                driver={driver}
+                season={season}
+                constructorName={constructor.name}
+              />
               {driver.url !== null && driver.url !== undefined ? (
                 <a
                   href={driver.url}

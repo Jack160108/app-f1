@@ -1,5 +1,7 @@
 import type { Season } from "@/domain";
 
+export const PROGRESSION_MIN_SEASON = 1991;
+
 export function latestSeasonYear(seasons: readonly Season[]): number | null {
   return seasons.reduce<number | null>(
     (latest, season) =>
