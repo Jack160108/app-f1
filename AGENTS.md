@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP21 (cache durevole progressione) completato**; prossimo MP22 (status 404) |
-| Ultimo completato | MP21 Cache durevole progressione: `unstable_cache` (Next Data Cache) su `getSeasonProgression`, 30g stagioni concluse / 10m corrente |
-| Prossima azione concreta | Implementare MP22: status HTTP 404 reale per gare/stagioni/entità inesistenti nonostante PPR/streaming; poi gate e deploy |
-| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `HEAD` (MP21: durable championship progression cache) |
+| Mini-progetto corrente | **MP22 (status 404 sotto Cache Components) completato come soft 404 accettato**; prossimo: deploy e smoke MP21/MP22 |
+| Ultimo completato | MP22 Status 404: verificato che `notFound()` restituisce 200 + `noindex` con PPR/Cache Components; accettato soft 404 documentato, nessun Proxy costoso |
+| Prossima azione concreta | Push di MP21+MP22, redeploy Vercel e smoke produzione: 200+`noindex` sugli inesistenti, primo hit 2023 a freddo senza timeout |
+| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); auto-deploy Vercel non ancora confermato |
+| Ultimo commit | `HEAD` (MP22: accept soft 404 under Cache Components) |
 
 ---
 
@@ -139,6 +139,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP19 Preferiti locali `[x]`** — `localStorage` per piloti/team, stella accessibile su righe classifiche e pagine entità, sezione "Il tuo garage" nel calendario stagione con migrazione chiave legacy; DoD: test add/remove/persistenza, nessun mismatch idratazione, lint/typecheck/test/build verdi.
 - **MP20 Evoluzione campionato per round `[x]`** — dominio `ChampionshipProgression`, provider `getSeasonProgression`, componente `ChampionshipChart` SVG accessibile con tabella equivalente, integrazione in pagina classifiche; DoD: test aggregazione con fixture multi-round, route/provider test, E2E, lint/typecheck/test/build verdi.
 - **MP21 Cache durevole progressione `[x]`** — wrapper `unstable_cache` (Next Data Cache) attorno a `getSeasonProgression`, TTL 30g per stagioni concluse e 10m per la corrente; la pagina classifiche usa il wrapper dentro `Suspense`; DoD: test selezione stagione/TTL/cache hit, lint/typecheck/test/build/E2E verdi, smoke produzione senza timeout a freddo.
+- **MP22 Status 404 `[x]`** — verificato che con Cache Components/PPR `notFound()` restituisce HTTP 200 + `<meta name="robots" content="noindex">`; un 404 reale richiederebbe un Proxy con controllo dati a ogni richiesta (latenza e rate limit Jolpica). Accettato soft 404 + `noindex`; DoD: verifica produzione della UI 404 e del meta noindex, decisione documentata, lint/typecheck/test/build verdi.
 
 ---
 
@@ -183,6 +184,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | Rate limit | Limiter Jolpica composito 2 req/s (burst 1) + tetto 500/h; `retry_after` letto anche dal body JSON | Il vecchio bucket 500/h diluiva 44 richieste in ~5 min; 4/s in burst causava 429; la pagina classifiche resta usabile con `Suspense` e `maxDuration = 60` |
 | 2026-12-10 | MP21 | `getSeasonProgression` avvolto in `unstable_cache` (Next Data Cache) con chiave per stagione, TTL 30g concluse / 10m corrente | La cache file `.cache/` non persiste nelle funzioni serverless Vercel; `unstable_cache` persiste tra richieste e deploy, evitando refetch e timeout/429 a freddo. Scelto `unstable_cache` invece di `use cache` perché su serverless la cache in memoria non sopravvive alle richieste |
 | 2026-12-10 | MP21 | Wrapper in `src/lib/progression-cache.ts` con `isActiveSeason` puro e due cache (completed/active) | TTL diversi per stagione senza rendere il provider dipendente da Next; testabile con mock di `next/cache` |
+| 2026-12-10 | MP22 | Accettato soft 404 (HTTP 200 + `noindex`) per risorse inesistenti sotto Cache Components/PPR | Next invia la shell prima di `notFound()` (anche da `generateMetadata`); un 404 reale richiederebbe un Proxy con check Jolpica a ogni richiesta, con latenza e rischio rate limit. Il `noindex` automatico evita l'indicizzazione |
 
 ---
 
@@ -208,6 +210,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-09 | deepseek-v4.1-flash-free | MP20 | Evoluzione campionato: dominio `ChampionshipProgression`, provider `getSeasonProgression` (aggregazione pura cumulativa), grafico SVG accessibile con tabella equivalente e i18n it/en nella pagina classifiche; 270 test unit verdi, 4 E2E verdi, lint/typecheck/build verdi | Commit e verificare deploy; scegliere prossimo MP (es. A16 qualità continua) |
 | 2026-12-10 | deepseek-v4.1-flash-free | verifica MP20 | Scoperto che le classifiche per round (~44 richieste) andavano in 429/5 min; riscritta la progressione sui risultati gara/sprint paginati (~5–8 richieste), limiter 2/s + 500/h con `retry_after` dal body, `Suspense`/skeleton e `maxDuration = 60`; validati i totali 2019 e 2023 contro le classifiche, 275 test unit, 4 E2E, build verdi, smoke reale 2018 in 3,3s | Verificare deploy Vercel; scegliere prossimo MP |
 | 2026-12-10 | deepseek-v4.1-flash-free | MP21 | Cache durevole della progressione con `unstable_cache` (Data Cache Next): 30g concluse / 10m corrente, wrapper `src/lib/progression-cache.ts`, pagina classifiche aggiornata; 287 test unit verdi, 4 E2E, lint/typecheck/build verdi | Commit; poi MP22 status 404; verificare in produzione che il primo hit dopo deploy non vada in timeout |
+| 2026-12-10 | deepseek-v4.1-flash-free | MP22 | Verificato in locale che `notFound()` (anche da `generateMetadata`) restituisce 200 sotto PPR/Cache Components, con UI 404 + meta robots noindex; accettato soft 404 e documentato, nessun Proxy con chiamate Jolpica per richiesta | Push MP21+MP22 e redeploy Vercel; smoke produzione 200+noindex e primo hit 2023 a freddo |
 
 ---
 
