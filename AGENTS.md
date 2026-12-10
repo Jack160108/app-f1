@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP22 (status 404 sotto Cache Components) completato come soft 404 accettato**; prossimo: deploy e smoke MP21/MP22 |
-| Ultimo completato | MP22 Status 404: verificato che `notFound()` restituisce 200 + `noindex` con PPR/Cache Components; accettato soft 404 documentato, nessun Proxy costoso |
-| Prossima azione concreta | Push di MP21+MP22, redeploy Vercel e smoke produzione: 200+`noindex` sugli inesistenti, primo hit 2023 a freddo senza timeout |
-| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay); auto-deploy Vercel non ancora confermato |
-| Ultimo commit | `HEAD` (MP22: accept soft 404 under Cache Components) |
+| Mini-progetto corrente | **MP21/MP22 completati, deployati e verificati in produzione**; prossimo: scegliere il nuovo MP |
+| Ultimo completato | MP21 cache durevole + MP22 soft 404 accettato; merge su `main`, auto-deploy Vercel attivo e smoke produzione verde |
+| Prossima azione concreta | Scegliere il prossimo MP (es. A16 qualità continua: axe, visual regression, coverage per gruppo) |
+| Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
+| Ultimo commit | `HEAD` (docs: record MP21/MP22 production verification) |
 
 ---
 
@@ -211,6 +211,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | deepseek-v4.1-flash-free | verifica MP20 | Scoperto che le classifiche per round (~44 richieste) andavano in 429/5 min; riscritta la progressione sui risultati gara/sprint paginati (~5–8 richieste), limiter 2/s + 500/h con `retry_after` dal body, `Suspense`/skeleton e `maxDuration = 60`; validati i totali 2019 e 2023 contro le classifiche, 275 test unit, 4 E2E, build verdi, smoke reale 2018 in 3,3s | Verificare deploy Vercel; scegliere prossimo MP |
 | 2026-12-10 | deepseek-v4.1-flash-free | MP21 | Cache durevole della progressione con `unstable_cache` (Data Cache Next): 30g concluse / 10m corrente, wrapper `src/lib/progression-cache.ts`, pagina classifiche aggiornata; 287 test unit verdi, 4 E2E, lint/typecheck/build verdi | Commit; poi MP22 status 404; verificare in produzione che il primo hit dopo deploy non vada in timeout |
 | 2026-12-10 | deepseek-v4.1-flash-free | MP22 | Verificato in locale che `notFound()` (anche da `generateMetadata`) restituisce 200 sotto PPR/Cache Components, con UI 404 + meta robots noindex; accettato soft 404 e documentato, nessun Proxy con chiamate Jolpica per richiesta | Push MP21+MP22 e redeploy Vercel; smoke produzione 200+noindex e primo hit 2023 a freddo |
+| 2026-12-10 | deepseek-v4.1-flash-free | deploy | PR #4 mergiata in `main` (`cbdf245`); auto-deploy Vercel attivato via Git integration e verificato con push su `main`; smoke produzione: home 0,58s, stagione 2023 1,46s, gara 2,40s, classifiche 2023 7,26s con grafico presente, URL inesistenti 200+noindex | Scegliere il prossimo MP (es. A16 qualità continua) |
 
 ---
 
