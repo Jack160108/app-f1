@@ -8,6 +8,7 @@ import { RoundSelector } from "@/components/round-selector";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { StandingsTabs } from "@/components/standings-tabs";
+import { getCachedSeasonProgression } from "@/lib/progression-cache";
 import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
 import { PROGRESSION_MIN_SEASON } from "@/lib/seasons";
 import { getHistoricalProvider } from "@/providers";
@@ -125,9 +126,9 @@ export default async function StandingsPage({
 }
 
 async function SeasonProgression({ season }: { season: number }) {
-  const progression = await getHistoricalProvider()
-    .getSeasonProgression(season)
-    .catch(() => null);
+  const progression = await getCachedSeasonProgression(season).catch(
+    () => null,
+  );
 
   if (progression === null || progression.totalRounds === 0) {
     return null;
