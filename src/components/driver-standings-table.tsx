@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 
+import { FavoriteButton } from "./favorite-button";
+import { StandingsPosition } from "./standings-position";
+import { TableEmptyState } from "./table-empty-state";
+import { useI18n } from "./i18n-provider";
+
 import type { Driver, DriverStanding } from "@/domain";
 import {
   formatBirthDate,
@@ -9,10 +14,6 @@ import {
   formatNationality,
   formatPoints,
 } from "@/lib/format";
-
-import { StandingsPosition } from "./standings-position";
-import { TableEmptyState } from "./table-empty-state";
-import { useI18n } from "./i18n-provider";
 
 function driverMonogram(driver: Driver): string {
   if (driver.code !== null && driver.code !== undefined) {
@@ -100,12 +101,23 @@ export function DriverStandingsTable({
                       >
                         {driverMonogram(standing.driver)}
                       </span>
-                      <Link
-                        href={`/seasons/${season}/drivers/${standing.driver.id}`}
-                        className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                      >
-                        {formatDriverName(standing.driver)}
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/seasons/${season}/drivers/${standing.driver.id}`}
+                          className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          {formatDriverName(standing.driver)}
+                        </Link>
+                        <FavoriteButton
+                          favorite={{
+                            kind: "driver",
+                            id: standing.driver.id,
+                            label: formatDriverName(standing.driver),
+                            season,
+                            detail: firstConstructor?.name,
+                          }}
+                        />
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3">

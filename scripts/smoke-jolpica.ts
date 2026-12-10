@@ -1,13 +1,12 @@
 import { createHttpClient } from "../src/lib/http";
-import { TokenBucketRateLimiter } from "../src/lib/rate-limiter";
 import {
-  JOLPICA_RATE_LIMIT,
   createJolpicaClient,
+  createJolpicaRateLimiter,
 } from "../src/providers/jolpica/client";
 
 async function main(): Promise<void> {
   const http = createHttpClient();
-  const rateLimiter = new TokenBucketRateLimiter(JOLPICA_RATE_LIMIT);
+  const rateLimiter = createJolpicaRateLimiter();
   const client = createJolpicaClient({ http, rateLimiter });
 
   const races = await client.getSchedule(2023);

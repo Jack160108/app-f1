@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 
-import type { ConstructorStanding } from "@/domain";
-import { formatNationality, formatPoints } from "@/lib/format";
-
+import { FavoriteButton } from "./favorite-button";
 import { StandingsPosition } from "./standings-position";
 import { TableEmptyState } from "./table-empty-state";
 import { useI18n } from "./i18n-provider";
+
+import type { ConstructorStanding } from "@/domain";
+import { formatNationality, formatPoints } from "@/lib/format";
 
 export function ConstructorStandingsTable({
   constructors,
@@ -79,12 +80,22 @@ export function ConstructorStandingsTable({
                     >
                       {standing.constructor.name.slice(0, 2).toUpperCase()}
                     </span>
-                    <Link
-                      href={`/seasons/${season}/constructors/${standing.constructor.id}`}
-                      className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                    >
-                      {standing.constructor.name}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/seasons/${season}/constructors/${standing.constructor.id}`}
+                        className="text-ink hover:text-accent focus-visible:outline-accent rounded-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        {standing.constructor.name}
+                      </Link>
+                      <FavoriteButton
+                        favorite={{
+                          kind: "constructor",
+                          id: standing.constructor.id,
+                          label: standing.constructor.name,
+                          season,
+                        }}
+                      />
+                    </div>
                   </div>
                 </td>
                 <td className="text-muted px-4 py-3">

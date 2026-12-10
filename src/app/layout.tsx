@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 
+import { FavoritesProvider } from "@/components/favorites-provider";
 import { I18nProvider } from "@/components/i18n-provider";
 import { SiteHeader } from "@/components/site-header";
 import { createTranslator } from "@/lib/i18n";
@@ -63,20 +64,22 @@ export default async function RootLayout({
           {t("footer.skip")}
         </a>
         <I18nProvider locale={locale}>
-          <SiteHeader />
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className="flex flex-1 flex-col"
-          >
-            {children}
-          </main>
-          <footer className="border-line border-t">
-            <div className="text-muted mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <p>{t("footer.tagline")}</p>
-              <p>{t("footer.data")}</p>
-            </div>
-          </footer>
+          <FavoritesProvider>
+            <SiteHeader />
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="flex flex-1 flex-col"
+            >
+              {children}
+            </main>
+            <footer className="border-line border-t">
+              <div className="text-muted mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <p>{t("footer.tagline")}</p>
+                <p>{t("footer.data")}</p>
+              </div>
+            </footer>
+          </FavoritesProvider>
         </I18nProvider>
       </body>
     </html>

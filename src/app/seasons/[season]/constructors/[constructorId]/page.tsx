@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { ConstructorFavoriteButton } from "@/components/constructor-favorite-button";
 import { ConstructorSeasonTable } from "@/components/constructor-season-table";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
@@ -116,16 +117,22 @@ export default async function ConstructorPage({
               </p>
             </div>
 
-            {constructor.url !== null && constructor.url !== undefined ? (
-              <a
-                href={constructor.url}
-                target="_blank"
-                rel="noreferrer"
-                className="border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted focus-visible:outline-accent inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {t("common.wikipedia")}
-              </a>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <ConstructorFavoriteButton
+                constructor={constructor}
+                season={season}
+              />
+              {constructor.url !== null && constructor.url !== undefined ? (
+                <a
+                  href={constructor.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted focus-visible:outline-accent inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {t("common.wikipedia")}
+                </a>
+              ) : null}
+            </div>
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -18,9 +18,13 @@ test("naviga stagione, gara, classifiche e dettaglio pilota", async ({
   await expect(
     page.getByRole("heading", { name: "Classifica piloti e costruttori" }),
   ).toBeVisible();
-  await expect(page.getByText("Max Verstappen")).toBeVisible();
+  const driversPanel = page.getByRole("tabpanel", { name: "Piloti" });
+  const verstappen = driversPanel
+    .getByRole("link", { name: "Max Verstappen" })
+    .first();
+  await expect(verstappen).toBeVisible();
 
-  await page.getByRole("link", { name: "Max Verstappen" }).click();
+  await verstappen.click();
   await expect(
     page.getByRole("heading", { name: "Max Verstappen" }),
   ).toBeVisible();
@@ -44,6 +48,31 @@ test("cerca un pilota dalla palette e apre la scheda", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Max Verstappen" }),
+  ).toBeVisible();
+});
+
+test("mostra l'evoluzione del campionato nella pagina classifiche", async ({
+  page,
+}) => {
+  await page.goto("/seasons/2023/standings");
+
+  await expect(
+    page.getByRole("heading", { name: "Evoluzione del campionato" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /evoluzione dei punti dei piloti nella stagione/i,
+    }),
+  ).toBeVisible();
+
+  const group = page.getByRole("group", {
+    name: "Scegli tra piloti e costruttori",
+  });
+  await group.getByRole("button", { name: "Costruttori" }).click();
+  await expect(
+    page.getByRole("img", {
+      name: /evoluzione dei punti dei costruttori nella stagione/i,
+    }),
   ).toBeVisible();
 });
 

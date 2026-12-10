@@ -117,6 +117,23 @@ function createFakeProvider(
     getConstructorStandings: async () => [constructorStanding],
     getDriverSeasonResults: async () => [],
     getConstructorSeasonResults: async () => [],
+    getSeasonProgression: async () => ({
+      season: 2023,
+      totalRounds: 1,
+      drivers: [
+        {
+          driver,
+          constructor,
+          progression: [{ round: 1, position: 1, totalPoints: 25 }],
+        },
+      ],
+      constructors: [
+        {
+          constructor,
+          progression: [{ round: 1, position: 1, totalPoints: 43 }],
+        },
+      ],
+    }),
     ...overrides,
   };
 }

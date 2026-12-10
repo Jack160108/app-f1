@@ -109,6 +109,35 @@ export function createE2EFixtureProvider(): HistoricalProvider {
     { race, results: [winner, second] },
   ];
 
+  const driverProgression = {
+    season: 2023,
+    totalRounds: 1,
+    drivers: [
+      {
+        driver,
+        constructor,
+        progression: [
+          { round: 1, position: 1, totalPoints: 25 },
+        ],
+      },
+      {
+        driver: teammate,
+        constructor,
+        progression: [
+          { round: 1, position: 2, totalPoints: 18 },
+        ],
+      },
+    ],
+    constructors: [
+      {
+        constructor,
+        progression: [
+          { round: 1, position: 1, totalPoints: 43 },
+        ],
+      },
+    ],
+  };
+
   return {
     async getSeasons() {
       return [{ year: 2023 }];
@@ -142,6 +171,9 @@ export function createE2EFixtureProvider(): HistoricalProvider {
     },
     async getConstructorSeasonResults(id) {
       return id === constructor.id ? constructorEntries : [];
+    },
+    async getSeasonProgression() {
+      return driverProgression;
     },
   };
 }

@@ -48,7 +48,7 @@ function parseInteger(value: string, field: string): number {
   return Number.parseInt(trimmed, 10);
 }
 
-function parsePositiveInteger(value: string, field: string): number {
+export function parsePositiveInteger(value: string, field: string): number {
   const parsed = parseInteger(value, field);
   if (parsed < 1) {
     throw new JolpicaMappingError(

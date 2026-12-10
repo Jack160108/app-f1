@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Suspense } from "react";
 
+import { ChampionshipChart } from "@/components/championship-chart";
 import { RoundSelector } from "@/components/round-selector";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { StandingsTabs } from "@/components/standings-tabs";
 import { parseRoundValue, parseSeasonValue } from "@/lib/route-params";
+import { PROGRESSION_MIN_SEASON } from "@/lib/seasons";
 import { getHistoricalProvider } from "@/providers";
 import { createTranslator } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
+
+export const maxDuration = 60;
 
 export async function generateMetadata({
   params,
@@ -109,6 +114,32 @@ export default async function StandingsPage({
           season={season}
         />
       </div>
+
+      {selectedRound === null && season >= PROGRESSION_MIN_SEASON ? (
+        <Suspense fallback={<ProgressionFallback label={t("chart.loading")} />}>
+          <SeasonProgression season={season} />
+        </Suspense>
+      ) : null}
     </div>
+  );
+}
+
+async function SeasonProgression({ season }: { season: number }) {
+  const progression = await getHistoricalProvider()
+    .getSeasonProgression(season)
+    .catch(() => null);
+
+  if (progression === null || progression.totalRounds === 0) {
+    return null;
+  }
+
+  return <ChampionshipChart progression={progression} />;
+}
+
+function ProgressionFallback({ label }: { label: string }) {
+  return (
+    <section aria-busy="true" aria-label={label} className="mt-8">
+      <div className="border-line bg-surface h-64 rounded-2xl border motion-safe:animate-pulse" />
+    </section>
   );
 }

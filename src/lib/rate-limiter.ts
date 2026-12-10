@@ -2,6 +2,21 @@ export interface RateLimiter {
   acquire(): Promise<void>;
 }
 
+export class CompositeRateLimiter implements RateLimiter {
+  private readonly limiters: readonly RateLimiter[];
+
+  constructor(limiters: readonly RateLimiter[]) {
+    if (limiters.length === 0) {
+      throw new RangeError("limiters must not be empty");
+    }
+    this.limiters = limiters;
+  }
+
+  async acquire(): Promise<void> {
+    await Promise.all(this.limiters.map((limiter) => limiter.acquire()));
+  }
+}
+
 export interface TokenBucketRateLimiterOptions {
   burst: number;
   sustained: number;

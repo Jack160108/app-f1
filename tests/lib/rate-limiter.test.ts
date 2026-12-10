@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { TokenBucketRateLimiter } from "@/lib/rate-limiter";
+import {
+  CompositeRateLimiter,
+  TokenBucketRateLimiter,
+} from "@/lib/rate-limiter";
 
 function createFakeClock(start = 0) {
   let current = start;
@@ -123,5 +126,36 @@ describe("TokenBucketRateLimiter", () => {
           sustainedIntervalMs: 0,
         }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("CompositeRateLimiter", () => {
+  it("requires at least one limiter", () => {
+    expect(() => new CompositeRateLimiter([])).toThrow(RangeError);
+  });
+
+  it("waits for every wrapped limiter", async () => {
+    const clock = createFakeClock();
+    const burst = new TokenBucketRateLimiter({
+      burst: 1,
+      sustained: 1,
+      sustainedIntervalMs: 250,
+      now: clock.now,
+      sleep: clock.sleep,
+    });
+    const hourly = new TokenBucketRateLimiter({
+      burst: 1,
+      sustained: 1,
+      sustainedIntervalMs: 1000,
+      now: clock.now,
+      sleep: clock.sleep,
+    });
+    const limiter = new CompositeRateLimiter([burst, hourly]);
+
+    await limiter.acquire();
+    await limiter.acquire();
+
+    expect(clock.now()).toBe(1000);
+    expect(clock.sleeps.length).toBeGreaterThan(0);
   });
 });

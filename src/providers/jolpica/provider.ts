@@ -10,7 +10,13 @@ import {
   mapRace,
   mapRaceResult,
   mapSeason,
+  parsePositiveInteger,
 } from "./mapper";
+
+import type { ChampionshipProgression } from "@/domain";
+
+import { buildProgression, type ProgressionRound } from "./progression";
+import type { RawRaceWithSprint } from "./schemas";
 
 export function createJolpicaProvider(
   client: JolpicaClient,
@@ -86,6 +92,41 @@ export function createJolpicaProvider(
         race: mapRace(race),
         results: race.Results.map(mapRaceResult),
       }));
+    },
+
+    async getSeasonProgression(season): Promise<ChampionshipProgression> {
+      const [schedule, raceResults, sprintResults] = await Promise.all([
+        client.getSchedule(season),
+        client.getSeasonResults(season),
+        season >= 2021
+          ? client.getSeasonSprintResults(season)
+          : Promise.resolve<RawRaceWithSprint[]>([]),
+      ]);
+
+      const rounds: ProgressionRound[] = [];
+
+      for (const race of raceResults) {
+        rounds.push({
+          round: parsePositiveInteger(race.round, "round"),
+          results: race.Results.map(mapRaceResult),
+        });
+      }
+
+      for (const race of sprintResults) {
+        rounds.push({
+          round: parsePositiveInteger(race.round, "round"),
+          results: race.SprintResults.map(mapRaceResult),
+        });
+      }
+
+      const { drivers, constructors } = buildProgression(rounds);
+
+      return {
+        season,
+        totalRounds: schedule.length,
+        drivers,
+        constructors,
+      };
     },
   };
 }
