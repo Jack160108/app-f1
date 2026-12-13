@@ -116,6 +116,7 @@ function createFakeProvider(
     getDriverStandings: async () => [driverStanding],
     getConstructorStandings: async () => [constructorStanding],
     getDriverSeasonResults: async () => [],
+    getDriverSeasonQualifying: async () => [],
     getConstructorSeasonResults: async () => [],
     getSeasonProgression: async () => ({
       season: 2023,

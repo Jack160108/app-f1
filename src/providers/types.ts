@@ -2,6 +2,7 @@ import type {
   ChampionshipProgression,
   ConstructorSeasonResult,
   ConstructorStanding,
+  DriverSeasonQualifying,
   DriverSeasonResult,
   DriverStanding,
   LapTimeEntry,
@@ -35,6 +36,10 @@ export interface HistoricalProvider {
     driverId: string,
     season: number,
   ): Promise<DriverSeasonResult[]>;
+  getDriverSeasonQualifying(
+    driverId: string,
+    season: number,
+  ): Promise<DriverSeasonQualifying[]>;
   getConstructorSeasonResults(
     constructorId: string,
     season: number,

@@ -33,6 +33,43 @@ test("naviga stagione, gara, classifiche e dettaglio pilota", async ({
   ).toBeVisible();
 });
 
+test("confronta due piloti dal profilo pilota", async ({ page }) => {
+  await page.goto("/seasons/2023/drivers/max_verstappen");
+  await page.getByRole("link", { name: "Confronta" }).first().click();
+
+  await expect(
+    page.getByRole("heading", { name: "Confronto piloti" }),
+  ).toBeVisible();
+  await page.getByLabel("Secondo pilota").selectOption("perez");
+  await page.getByRole("button", { name: "Confronta" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Riepilogo" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Testa a testa" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Round per round" }),
+  ).toBeVisible();
+});
+
+test("gestisce una query di confronto non valida", async ({ page }) => {
+  await page.goto(
+    "/seasons/2023/compare?drivers=max_verstappen,max_verstappen",
+  );
+
+  await expect(
+    page.getByRole("heading", { name: "Confronto piloti" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Scegli due piloti diversi/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Testa a testa" }),
+  ).toBeVisible();
+});
+
 test("cerca un pilota dalla palette e apre la scheda", async ({ page }) => {
   await page.goto("/seasons/2023");
 

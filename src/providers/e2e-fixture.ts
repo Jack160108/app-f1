@@ -2,8 +2,10 @@ import type {
   ConstructorSeasonResult,
   ConstructorStanding,
   Driver,
+  DriverSeasonQualifying,
   DriverSeasonResult,
   DriverStanding,
+  QualifyingResult,
   Race,
   RaceResult,
 } from "@/domain";
@@ -78,6 +80,24 @@ const second: RaceResult = {
   grid: 2,
   points: 18,
   time: { time: "+11.987", millis: null },
+};
+
+const winnerQualifying: QualifyingResult = {
+  number: 1,
+  position: 1,
+  driver,
+  constructor,
+  q1: "1:30.000",
+  q2: null,
+  q3: null,
+};
+
+const teammateQualifying: QualifyingResult = {
+  ...winnerQualifying,
+  number: 11,
+  position: 2,
+  driver: teammate,
+  q1: "1:30.500",
 };
 
 const driverStanding: DriverStanding = {
@@ -168,6 +188,15 @@ export function createE2EFixtureProvider(): HistoricalProvider {
     },
     async getDriverSeasonResults(id) {
       return id === driver.id || id === teammate.id ? driverEntries : [];
+    },
+    async getDriverSeasonQualifying(id) {
+      const qualifyingEntries: DriverSeasonQualifying[] =
+        id === driver.id
+          ? [{ race, result: winnerQualifying }]
+          : id === teammate.id
+            ? [{ race, result: teammateQualifying }]
+            : [];
+      return qualifyingEntries;
     },
     async getConstructorSeasonResults(id) {
       return id === constructor.id ? constructorEntries : [];

@@ -423,4 +423,23 @@ describe("Jolpica client", () => {
       client.getDriverSeasonResults(2023, "  "),
     ).rejects.toBeInstanceOf(RangeError);
   });
+
+  it("fetches a driver's qualifying results for a season", async () => {
+    const { client } = createClient({
+      "/ergast/f1/2023/drivers/max_verstappen/qualifying/?limit=100&offset=0":
+        loadFixture("jolpica", "driver-qualifying-2023-verstappen.json"),
+    });
+
+    const races = await client.getDriverSeasonQualifying(
+      2023,
+      "max_verstappen",
+    );
+
+    expect(races).toHaveLength(22);
+    expect(races[0]?.QualifyingResults).toHaveLength(1);
+    expect(races[0]?.QualifyingResults[0]?.Q3).toBe("1:29.708");
+    await expect(
+      client.getDriverSeasonQualifying(2023, "  "),
+    ).rejects.toBeInstanceOf(RangeError);
+  });
 });

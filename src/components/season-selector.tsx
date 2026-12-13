@@ -11,7 +11,7 @@ import { useI18n } from "./i18n-provider";
 interface SeasonSelectorProps {
   seasons: readonly Season[];
   currentSeason: number;
-  target?: "calendar" | "standings" | "driver" | "constructor";
+  target?: "calendar" | "standings" | "driver" | "constructor" | "compare";
   entityId?: string;
 }
 
@@ -35,6 +35,9 @@ export function SeasonSelector({
     }
     if (target === "constructor" && entityId !== undefined) {
       return `/seasons/${season}/constructors/${entityId}`;
+    }
+    if (target === "compare" && entityId !== undefined) {
+      return `/seasons/${season}/compare?drivers=${encodeURIComponent(entityId)}`;
     }
     return `/seasons/${season}`;
   }

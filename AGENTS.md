@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP23 (A16 qualità continua: axe, visual regression, coverage per gruppo) completato** |
-| Ultimo completato | MP23: axe accessibility audits su 4 pagine, visual regression su 3 pagine (Linux CI), coverage per gruppo (domain, jolpica, openf1, f1live, root), CI artifacts |
-| Prossima azione concreta | Scegliere il prossimo MP (es. A17 head-to-head, A18 statistiche carriera, A19 pagina circuito) |
+| Mini-progetto corrente | **MP24 (A17 head-to-head tra piloti) implementato; commit/PR da fare** |
+| Ultimo completato | MP23: axe, visual regression, coverage per gruppo, CI artifacts |
+| Prossima azione concreta | Committare MP24 e aprire PR; verificare deploy e smoke della pagina `/seasons/2023/compare?drivers=max_verstappen,perez` |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `536a60f` (MP23: A16 qualità continua); tag `mp23-done` |
+| Ultimo commit | `fcbbf19` (docs MP23) su `main`; modifiche MP24 non committate sul branch `feat/mp24-head-to-head` |
 
 ---
 
@@ -141,6 +141,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP21 Cache durevole progressione `[x]`** — wrapper `unstable_cache` (Next Data Cache) attorno a `getSeasonProgression`, TTL 30g per stagioni concluse e 10m per la corrente; la pagina classifiche usa il wrapper dentro `Suspense`; DoD: test selezione stagione/TTL/cache hit, lint/typecheck/test/build/E2E verdi, smoke produzione senza timeout a freddo.
 - **MP22 Status 404 `[x]`** — verificato che con Cache Components/PPR `notFound()` restituisce HTTP 200 + `<meta name="robots" content="noindex">`; un 404 reale richiederebbe un Proxy con controllo dati a ogni richiesta (latenza e rate limit Jolpica). Accettato soft 404 + `noindex`; DoD: verifica produzione della UI 404 e del meta noindex, decisione documentata, lint/typecheck/test/build verdi.
 - **MP23 Qualità continua (A16) `[x]`** — axe accessibility audits su 4 pagine principali (home, gara, classifiche, pilota) con zero violazioni serious/critical; visual regression screenshots per home, gara, classifiche (baselines generate su Linux CI); coverage per gruppo (domain ≥95/90/95/95, jolpica ≥85/80/85/85, openf1 ≥80/65/70/80, f1live ≥85/65/90/85, root ≥80/70/60/80); CI pubblica report coverage, Playwright HTML report e snapshot baselines; DoD: CI verde, axe senza serious/critical, baseline stabili, soglie per gruppo rispettate.
+- **MP24 Head-to-head (A17) `[~]`** — confronto tra due piloti della stagione su gare e qualifiche: testa a testa (arrivi e qualifiche), punti, vittorie, podi, pole, giri veloci, ritiri e tabella round per round con "n/d" sui dati mancanti. Pagina `/seasons/[season]/compare?drivers=a,b` con selettori accessibili e link dal profilo pilota/nav stagione. Implementazione e DoD tecnica completate (funzione pura, provider/client con fixture reale, query non valida, E2E dal profilo, lint/typecheck/test/build/E2E verdi); resta il commit/PR. **DoD:** funzione pura testata (ritiri, DSQ, tempi/qualifiche assenti), provider/client testati con fixture reale, query non valida gestita senza errori, E2E dal profilo pilota, lint/typecheck/test/build/E2E verdi.
 
 ---
 
@@ -191,6 +192,9 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | MP23 | Coverage per gruppo: domain, jolpica, openf1, f1live, root | Sostituita soglia globale con soglie per gruppo per riflettere la realtà dei moduli; domain 95/90/95/95, jolpica 85/80/85/85, openf1 80/65/70/80, f1live 85/65/90/85, root 80/70/60/80 |
 | 2026-12-13 | MP23 | CI pubblica report coverage (HTML), Playwright HTML report e snapshot baselines | Artifact upload automatico in CI per auditabilità; `workflow_dispatch` input `update_snapshots` per rigenerare baseline |
 | 2026-12-13 | MP23 | In modalità `PITWALL_E2E_FIXTURES=1` la route extras restituisce `extras: null` | Rende deterministici axe/visual e riduce la gara E2E da ~22s a ~2s; extras restano coperti da test provider e smoke reali |
+| 2026-12-13 | MP24 | Qualifiche pilota da `/{season}/drivers/{driverId}/qualifying/` paginato, mappate in `DriverSeasonQualifying` con `race` + `result` | Riusa il pattern dei risultati pilota e la fixture reale 2023, senza nuove fonti |
+| 2026-12-13 | MP24 | H2H gara solo se entrambi classificati (`positionText` numerico); pareggi contano in `compared` ma non nelle vittorie; dati assenti mostrati come `n/d` | Evita di attribuire vittorie su ritiri/DSQ e rende espliciti i buchi storici |
+| 2026-12-13 | MP24 | Pagina `/seasons/[season]/compare` server-side con form GET, default ai primi due in classifica, supporto a uno o due `drivers` e `instant = false` | Mantiene il confronto SSR e condivisibile via URL; `connection()` senza `instant = false` genera il warning Next su dati non cache-ati durante la navigazione |
 
 ---
 
@@ -220,6 +224,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | deepseek-v4.1-flash-free | deploy | PR #4 mergiata in `main` (`cbdf245`); auto-deploy Vercel attivato via Git integration e verificato con push su `main`; smoke produzione: home 0,58s, stagione 2023 1,46s, gara 2,40s, classifiche 2023 7,26s con grafico presente, URL inesistenti 200+noindex | Scegliere il prossimo MP (es. A16 qualità continua) |
 | 2026-12-13 | deepseek-v4.1-flash-free | MP23 | A16 qualità continua: axe audits (4 pagine, 0 violazioni serious/critical), visual regression (3 pagine, baseline Linux CI), coverage per gruppo (5 gruppi), CI artifacts; lint/typecheck/test/build/E2E verdi | Push e merge PR; scegliere prossimo MP (es. A17 head-to-head) |
 | 2026-12-13 | deepseek-v4.1-flash-free | deploy MP23 | PR #5 mergiata (`536a60f`), tag `mp23-done`; CI main verde con baseline visive; smoke produzione: home 1,48s, gara 2,57s, classifiche 6,79s; E2E gara resa deterministica in fixture | Scegliere il prossimo MP (es. A17 head-to-head) |
+| 2026-12-13 | deepseek-v4.1-flash-free | MP24 | Head-to-head piloti: provider qualifiche + fixture reale, `compareDrivers`, pagina `/seasons/[season]/compare`, selettori, link da profilo/nav, i18n it/en, E2E flusso/query non valida, axe sulla pagina confronto; lint/typecheck/297 test/build/E2E (11 pass, 3 visual skip locali) verdi; smoke locale produzione 200 in 1,54s | Committare e aprire PR; verificare deploy e smoke reale della pagina confronto |
 
 ---
 

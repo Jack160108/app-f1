@@ -29,3 +29,31 @@ export function parseEntityId(value: string): string | null {
 
   return value;
 }
+
+export function parseEntityIdList(
+  value: string | string[] | undefined,
+): string[] | null {
+  const raw = Array.isArray(value) ? value.join(",") : value;
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return null;
+  }
+
+  const parts = raw.split(",").map((part) => part.trim());
+  if (parts.some((part) => part === "")) {
+    return null;
+  }
+
+  const ids = parts.map(parseEntityId);
+  return ids.some((id) => id === null) ? null : (ids as string[]);
+}
+
+export function parseCompareDriverIds(
+  value: string | string[] | undefined,
+): [string, string] | null {
+  const ids = parseEntityIdList(value);
+  if (ids === null || ids.length !== 2 || ids[0] === ids[1]) {
+    return null;
+  }
+
+  return [ids[0], ids[1]];
+}

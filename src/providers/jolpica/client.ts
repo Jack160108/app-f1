@@ -91,6 +91,10 @@ export interface JolpicaClient {
     season: number,
     driverId: string,
   ): Promise<RawRaceWithResults[]>;
+  getDriverSeasonQualifying(
+    season: number,
+    driverId: string,
+  ): Promise<RawRaceWithQualifying[]>;
   getConstructorSeasonResults(
     season: number,
     constructorId: string,
@@ -494,6 +498,25 @@ export function createJolpicaClient(
         pages.map((page) => page.MRData.RaceTable.Races),
         (race) => race.Results,
         (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getDriverSeasonQualifying(season, driverId) {
+      assertSeason(season);
+      assertEntityId(driverId, "driverId");
+      const ttlMs = cacheTtl.ttlForSeason(season);
+      const path = `${baseUrl}${season}/drivers/${encodeURIComponent(driverId)}/qualifying/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawQualifyingResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithQualifying, RawQualifyingResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.QualifyingResults,
+        (race, QualifyingResults) => ({ ...race, QualifyingResults }),
       );
     },
 

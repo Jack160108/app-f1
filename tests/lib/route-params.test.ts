@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  parseCompareDriverIds,
   parseEntityId,
+  parseEntityIdList,
   parseRoundValue,
   parseSeasonValue,
 } from "@/lib/route-params";
@@ -45,5 +47,44 @@ describe("parseEntityId", () => {
     expect(parseEntityId("")).toBeNull();
     expect(parseEntityId("../etc/passwd")).toBeNull();
     expect(parseEntityId("with space")).toBeNull();
+  });
+});
+
+describe("parseEntityIdList", () => {
+  it("accepts one or more safe ids", () => {
+    expect(parseEntityIdList("max_verstappen")).toEqual(["max_verstappen"]);
+    expect(parseEntityIdList(["max_verstappen", "perez"])).toEqual([
+      "max_verstappen",
+      "perez",
+    ]);
+  });
+
+  it("rejects empty or unsafe ids", () => {
+    expect(parseEntityIdList(undefined)).toBeNull();
+    expect(parseEntityIdList("")).toBeNull();
+    expect(parseEntityIdList("max_verstappen,")).toBeNull();
+    expect(parseEntityIdList("../etc/passwd,perez")).toBeNull();
+  });
+});
+
+describe("parseCompareDriverIds", () => {
+  it("accepts two different driver ids", () => {
+    expect(parseCompareDriverIds("max_verstappen,perez")).toEqual([
+      "max_verstappen",
+      "perez",
+    ]);
+    expect(parseCompareDriverIds(["max_verstappen", "perez"])).toEqual([
+      "max_verstappen",
+      "perez",
+    ]);
+  });
+
+  it("rejects missing, duplicated or unsafe ids", () => {
+    expect(parseCompareDriverIds(undefined)).toBeNull();
+    expect(parseCompareDriverIds("")).toBeNull();
+    expect(parseCompareDriverIds("max_verstappen")).toBeNull();
+    expect(parseCompareDriverIds("max_verstappen,max_verstappen")).toBeNull();
+    expect(parseCompareDriverIds("max_verstappen,")).toBeNull();
+    expect(parseCompareDriverIds("../etc/passwd,perez")).toBeNull();
   });
 });
