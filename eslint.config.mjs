@@ -13,21 +13,9 @@ const eslintConfig = defineConfig([
     ".cache/**",
     "next-env.d.ts",
     ".next-e2e/**",
-    "src/providers/openf1/client.ts",
-    "src/providers/openf1/**",
-    "**/src/providers/openf1/client.ts",
-    "**/src/providers/openf1/**",
   ]),
   ...nextVitals,
   ...nextTs,
-  {
-    files: ["src/providers/openf1/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-empty-object-type": "off",
-      "@typescript-eslint/ban-ts-comment": "off",
-    },
-  },
 ]);
 
 export default eslintConfig;
