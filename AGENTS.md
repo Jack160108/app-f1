@@ -14,7 +14,7 @@
 | Ultimo completato | MP23: axe accessibility audits su 4 pagine, visual regression su 3 pagine (Linux CI), coverage per gruppo (domain, jolpica, openf1, f1live, root), CI artifacts |
 | Prossima azione concreta | Scegliere il prossimo MP (es. A17 head-to-head, A18 statistiche carriera, A19 pagina circuito) |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `HEAD` (MP23: A16 qualità continua) |
+| Ultimo commit | `536a60f` (MP23: A16 qualità continua); tag `mp23-done` |
 
 ---
 
@@ -219,6 +219,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | deepseek-v4.1-flash-free | MP22 | Verificato in locale che `notFound()` (anche da `generateMetadata`) restituisce 200 sotto PPR/Cache Components, con UI 404 + meta robots noindex; accettato soft 404 e documentato, nessun Proxy con chiamate Jolpica per richiesta | Push MP21+MP22 e redeploy Vercel; smoke produzione 200+noindex e primo hit 2023 a freddo |
 | 2026-12-10 | deepseek-v4.1-flash-free | deploy | PR #4 mergiata in `main` (`cbdf245`); auto-deploy Vercel attivato via Git integration e verificato con push su `main`; smoke produzione: home 0,58s, stagione 2023 1,46s, gara 2,40s, classifiche 2023 7,26s con grafico presente, URL inesistenti 200+noindex | Scegliere il prossimo MP (es. A16 qualità continua) |
 | 2026-12-13 | deepseek-v4.1-flash-free | MP23 | A16 qualità continua: axe audits (4 pagine, 0 violazioni serious/critical), visual regression (3 pagine, baseline Linux CI), coverage per gruppo (5 gruppi), CI artifacts; lint/typecheck/test/build/E2E verdi | Push e merge PR; scegliere prossimo MP (es. A17 head-to-head) |
+| 2026-12-13 | deepseek-v4.1-flash-free | deploy MP23 | PR #5 mergiata (`536a60f`), tag `mp23-done`; CI main verde con baseline visive; smoke produzione: home 1,48s, gara 2,57s, classifiche 6,79s; E2E gara resa deterministica in fixture | Scegliere il prossimo MP (es. A17 head-to-head) |
 
 ---
 
