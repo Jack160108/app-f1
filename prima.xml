@@ -1,0 +1,1180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///opt/homebrew/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Thu Dec 10 16:53:20 2026 as: nmap -sn -oX prima.xml 192.168.1.0/24 -->
+<nmaprun scanner="nmap" args="nmap -sn -oX prima.xml 192.168.1.0/24" start="1796918000" startstr="Thu Dec 10 16:53:20 2026" version="7.993" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.11" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22321" rttvar="22321" to="111605"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.12" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="21796" rttvar="21796" to="108980"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.13" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="34285" rttvar="34285" to="171425"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.16" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="21620" rttvar="21620" to="108100"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.17" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20624" rttvar="20624" to="103120"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.20" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22150" rttvar="22150" to="110750"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.21" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="21411" rttvar="21411" to="107055"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.23" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="21332" rttvar="21332" to="106660"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.24" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="32116" rttvar="32116" to="160580"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.25" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="31776" rttvar="31776" to="158880"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.26" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="31463" rttvar="31463" to="157315"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.27" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="44722" rttvar="44722" to="223610"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.28" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="36109" rttvar="36109" to="180545"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.29" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="35622" rttvar="35622" to="178110"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.30" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="35161" rttvar="35161" to="175805"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.31" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="34657" rttvar="34657" to="173285"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.32" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="34163" rttvar="34163" to="170815"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.33" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="33692" rttvar="33692" to="168460"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.34" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="33180" rttvar="33180" to="165900"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.35" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="32707" rttvar="32707" to="163535"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.36" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="32224" rttvar="32224" to="161120"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.37" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="31149" rttvar="31149" to="155745"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.38" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30819" rttvar="30819" to="154095"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.39" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30497" rttvar="30497" to="152485"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.40" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30167" rttvar="30167" to="150835"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.41" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="29840" rttvar="29840" to="149200"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.42" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="29521" rttvar="29521" to="147605"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.43" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="37018" rttvar="37018" to="185090"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.44" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="28513" rttvar="28513" to="142565"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.45" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20750" rttvar="20750" to="103750"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.46" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="18062" rttvar="18062" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.47" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="27383" rttvar="27383" to="136915"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.48" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="27042" rttvar="27042" to="135210"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.49" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="26719" rttvar="26719" to="133595"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.50" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="41116" rttvar="41116" to="205580"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.51" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="24142" rttvar="24142" to="120710"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.52" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="25732" rttvar="25732" to="128660"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.53" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="25400" rttvar="25400" to="127000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.54" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="33119" rttvar="33119" to="165595"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.55" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="24760" rttvar="24760" to="123800"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.56" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="32478" rttvar="32478" to="162390"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.57" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="17907" rttvar="17907" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.58" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="17424" rttvar="17424" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.59" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16988" rttvar="16988" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.60" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16506" rttvar="16506" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.61" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16035" rttvar="16035" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.62" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15614" rttvar="15614" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.63" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15162" rttvar="15162" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.64" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14724" rttvar="14724" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.65" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30063" rttvar="30063" to="150315"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.66" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="21766" rttvar="21766" to="108830"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.67" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14319" rttvar="14319" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.68" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13990" rttvar="13990" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.69" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20962" rttvar="20962" to="104810"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.70" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20709" rttvar="20709" to="103545"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.71" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20446" rttvar="20446" to="102230"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.72" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13633" rttvar="13633" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.73" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="119093" rttvar="119093" to="595465"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.76" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7968" rttvar="7968" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.77" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15675" rttvar="15675" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.78" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15382" rttvar="15382" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.79" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="118763" rttvar="118763" to="593815"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.80" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="118411" rttvar="118411" to="592055"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.81" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="23379" rttvar="23379" to="116895"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.82" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9482" rttvar="9482" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.83" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8955" rttvar="8955" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.84" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8466" rttvar="8466" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.85" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11502" rttvar="11502" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.86" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22806" rttvar="22806" to="114030"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.87" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12513" rttvar="12513" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.88" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12166" rttvar="12166" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.89" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22317" rttvar="22317" to="111585"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.90" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16814" rttvar="16814" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.91" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11162" rttvar="11162" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.92" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10819" rttvar="10819" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.93" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10541" rttvar="10541" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.94" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14098" rttvar="14098" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.95" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11020" rttvar="11020" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.96" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9712" rttvar="9712" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.97" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9450" rttvar="9450" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.98" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9162" rttvar="9162" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.99" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8884" rttvar="8884" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.100" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8625" rttvar="8625" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.101" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15374" rttvar="15374" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.102" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14851" rttvar="14851" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.103" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10585" rttvar="10585" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.104" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14338" rttvar="14338" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.105" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13869" rttvar="13869" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.106" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10139" rttvar="10139" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.107" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11486" rttvar="11486" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.108" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12889" rttvar="12889" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.109" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7034" rttvar="7034" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.110" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6657" rttvar="6657" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.111" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="23003" rttvar="23003" to="115015"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.112" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22557" rttvar="22557" to="112785"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.113" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12008" rttvar="12008" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.114" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8473" rttvar="8473" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.115" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8003" rttvar="8003" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.116" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="17516" rttvar="17516" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.117" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16978" rttvar="16978" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.118" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9760" rttvar="9760" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.119" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9321" rttvar="9321" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.120" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8943" rttvar="8943" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.121" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8615" rttvar="8615" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.122" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8280" rttvar="8280" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.131" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7209" rttvar="7209" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.132" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6908" rttvar="6908" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.135" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11251" rttvar="11251" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.136" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="5849" rttvar="5849" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.137" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10736" rttvar="10736" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.140" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9910" rttvar="9910" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.141" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9641" rttvar="9641" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.142" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9390" rttvar="9390" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.143" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9120" rttvar="9120" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.144" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8850" rttvar="8850" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.146" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15437" rttvar="15437" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.147" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15077" rttvar="15077" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.153" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12648" rttvar="12648" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.154" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12259" rttvar="12259" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.155" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11864" rttvar="11864" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.158" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10759" rttvar="10759" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.159" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10419" rttvar="10419" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.161" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11079" rttvar="11079" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.162" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9406" rttvar="9406" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.163" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9058" rttvar="9058" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.164" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8712" rttvar="8712" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.165" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10896" rttvar="10896" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.166" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8010" rttvar="8010" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.167" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="10606" rttvar="10606" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.170" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9239" rttvar="9239" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.171" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8817" rttvar="8817" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.172" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8391" rttvar="8391" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.173" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7959" rttvar="7959" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.175" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20469" rttvar="20469" to="102345"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.176" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="19912" rttvar="19912" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.177" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="19425" rttvar="19425" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.178" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7126" rttvar="7126" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.179" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6792" rttvar="6792" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.180" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="18000" rttvar="18000" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.181" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="17538" rttvar="17538" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.184" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16222" rttvar="16222" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.185" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="15750" rttvar="15750" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.186" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30708" rttvar="30708" to="153540"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.187" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14800" rttvar="14800" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.188" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="14354" rttvar="14354" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.191" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="36335" rttvar="36335" to="181675"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.192" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="35848" rttvar="35848" to="179240"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.197" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11375" rttvar="11375" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.198" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11020" rttvar="11020" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.201" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="25458" rttvar="25458" to="127290"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.202" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9679" rttvar="9679" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.203" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9363" rttvar="9363" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.206" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="23793" rttvar="23793" to="118965"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.207" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="23460" rttvar="23460" to="117300"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.208" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="23121" rttvar="23121" to="115605"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.209" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22788" rttvar="22788" to="113940"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.210" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="32930" rttvar="32930" to="164650"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.211" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="20302" rttvar="20302" to="101510"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.212" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="24669" rttvar="24669" to="123345"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.215" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13881" rttvar="13881" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.216" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13530" rttvar="13530" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.217" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="13057" rttvar="13057" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.218" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12591" rttvar="12591" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.219" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="9035" rttvar="9035" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.220" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8559" rttvar="8559" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.221" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="30887" rttvar="30887" to="154435"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.222" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="12141" rttvar="12141" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.223" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7122" rttvar="7122" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.224" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="16708" rttvar="16708" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.225" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="113177" rttvar="113177" to="565885"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.226" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="37565" rttvar="37565" to="187825"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.227" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="36731" rttvar="36731" to="183655"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.233" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="36033" rttvar="36033" to="180165"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.234" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="35439" rttvar="35439" to="177195"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.235" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="34902" rttvar="34902" to="174510"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.236" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="34377" rttvar="34377" to="171885"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.237" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="33929" rttvar="33929" to="169645"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.238" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11687" rttvar="11687" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.239" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="11238" rttvar="11238" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.240" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="19653" rttvar="19653" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.241" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7482" rttvar="7482" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.242" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6995" rttvar="6995" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.243" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="19053" rttvar="19053" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.244" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="18492" rttvar="18492" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.245" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8778" rttvar="8778" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.246" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8331" rttvar="8331" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.247" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7884" rttvar="7884" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.248" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="18032" rttvar="18032" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.249" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="17549" rttvar="17549" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.250" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="7422" rttvar="7422" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.251" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6981" rttvar="6981" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.252" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="6552" rttvar="6552" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.253" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="8530" rttvar="8530" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.254" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="19781" rttvar="19781" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="63"/>
+<address addr="192.168.1.255" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="22433" rttvar="22433" to="112165"/>
+</host>
+<runstats><finished time="1796918034" timestr="Thu Dec 10 16:53:54 2026" summary="Nmap done at Thu Dec 10 16:53:54 2026; 256 IP addresses (195 hosts up) scanned in 33.80 seconds" elapsed="33.80" exit="success"/><hosts up="195" down="61" total="256"/>
+</runstats>
+</nmaprun>

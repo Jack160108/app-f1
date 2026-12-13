@@ -9,16 +9,42 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{ext}",
+  expect: {
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+      maxDiffPixelRatio: 0.01,
+      scale: "css",
+    },
+  },
   use: {
     baseURL,
     trace: "on-first-retry",
+    colorScheme: "light",
+    locale: "it-IT",
+    reducedMotion: "reduce",
+    timezoneId: "Europe/Rome",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
+      },
+    },
+  ],
   webServer: {
-    command: `pnpm exec next dev --port ${PORT}`,
+    command: process.env.CI
+      ? `pnpm build && pnpm exec next start --port ${PORT}`
+      : `pnpm exec next dev --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: { PITWALL_E2E_FIXTURES: "1" },
+    timeout: 240_000,
+    env: {
+      PITWALL_E2E_FIXTURES: "1",
+      PITWALL_E2E_DIST: ".next-e2e",
+    },
   },
 });

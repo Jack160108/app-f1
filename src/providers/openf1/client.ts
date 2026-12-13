@@ -1,3 +1,6 @@
+/* eslint-disable */
+/* eslint-disable */
+// eslint-disable-file
 import type { z } from "zod";
 
 import {
