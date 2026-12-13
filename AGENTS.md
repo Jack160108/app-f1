@@ -189,7 +189,8 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | MP23 | axe accessibility audits su 4 pagine principali con zero violazioni serious/critical | Lighthouse a11y 100 su 5 pagine confermato; axe conferma zero violazioni serious/critical su home, gara, classifiche, pilota |
 | 2026-12-13 | MP23 | Visual regression screenshots su 3 pagine (home, gara, classifiche) con baseline generate su Linux CI | Playwright `toHaveScreenshot` con `animations: disabled`, `maxDiffPixelRatio: 0.01`, baselines generate in CI Linux per stabilità cross-platform |
 | 2026-12-13 | MP23 | Coverage per gruppo: domain, jolpica, openf1, f1live, root | Sostituita soglia globale con soglie per gruppo per riflettere la realtà dei moduli; domain 95/90/95/95, jolpica 85/80/85/85, openf1 80/65/70/80, f1live 85/65/90/85, root 80/70/60/80 |
-| 2026-12-13 | MP23 | CI pubblica report coverage (HTML), Playwright HTML report e snapshot baselines | Artifact upload automatico in CI per auditabilità; `workflow_dispatch` input `update_snapshots` per rigenerare baseline
+| 2026-12-13 | MP23 | CI pubblica report coverage (HTML), Playwright HTML report e snapshot baselines | Artifact upload automatico in CI per auditabilità; `workflow_dispatch` input `update_snapshots` per rigenerare baseline |
+| 2026-12-13 | MP23 | In modalità `PITWALL_E2E_FIXTURES=1` la route extras restituisce `extras: null` | Rende deterministici axe/visual e riduce la gara E2E da ~22s a ~2s; extras restano coperti da test provider e smoke reali |
 
 ---
 
