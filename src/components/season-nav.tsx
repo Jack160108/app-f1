@@ -16,12 +16,14 @@ export function SeasonNav({ season, className }: SeasonNavProps) {
   const { t } = useI18n();
   const calendarHref = `/seasons/${season}`;
   const standingsHref = `${calendarHref}/standings`;
+  const compareHref = `${calendarHref}/compare`;
   const isStandings =
     pathname === standingsHref ||
     pathname.startsWith(`${standingsHref}/`) ||
     pathname.startsWith(`${calendarHref}/drivers/`) ||
     pathname.startsWith(`${calendarHref}/constructors/`);
   const isCalendar = pathname === calendarHref;
+  const isCompare = pathname === compareHref;
 
   const items: ReadonlyArray<{
     href: string;
@@ -30,6 +32,7 @@ export function SeasonNav({ season, className }: SeasonNavProps) {
   }> = [
     { href: calendarHref, labelKey: "nav.calendar", active: isCalendar },
     { href: standingsHref, labelKey: "common.standings", active: isStandings },
+    { href: compareHref, labelKey: "nav.compare", active: isCompare },
   ];
 
   return (

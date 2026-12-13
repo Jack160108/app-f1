@@ -61,3 +61,12 @@ export const qualifyingResultSchema = z.object({
 });
 
 export type QualifyingResult = z.infer<typeof qualifyingResultSchema>;
+
+export const driverSeasonQualifyingSchema = z.object({
+  race: raceSchema,
+  result: qualifyingResultSchema,
+});
+
+export type DriverSeasonQualifying = z.infer<
+  typeof driverSeasonQualifyingSchema
+>;

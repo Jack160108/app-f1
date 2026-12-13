@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   constructorSeasonResultSchema,
   constructorStandingSchema,
+  driverSeasonQualifyingSchema,
   driverSeasonResultSchema,
   driverStandingSchema,
   qualifyingResultSchema,
@@ -12,6 +13,7 @@ import {
   sprintResultSchema,
   type ConstructorSeasonResult,
   type ConstructorStanding,
+  type DriverSeasonQualifying,
   type DriverSeasonResult,
   type DriverStanding,
   type QualifyingResult,
@@ -119,6 +121,11 @@ const CONSTRUCTOR_STANDINGS_ROUTES = {
 const DRIVER_RESULTS_ROUTES = {
   "/ergast/f1/2023/drivers/max_verstappen/results/?limit=100&offset=0":
     loadFixture("jolpica", "driver-results-2023-verstappen.json"),
+};
+
+const DRIVER_QUALIFYING_ROUTES = {
+  "/ergast/f1/2023/drivers/max_verstappen/qualifying/?limit=100&offset=0":
+    loadFixture("jolpica", "driver-qualifying-2023-verstappen.json"),
 };
 
 const CONSTRUCTOR_RESULTS_ROUTES = {
@@ -374,6 +381,25 @@ describe("JolpicaProvider", () => {
       },
     });
     expectValid(driverSeasonResultSchema.array(), results);
+  });
+
+  it("maps a driver's season qualifying with the related races", async () => {
+    const { provider } = createProvider(DRIVER_QUALIFYING_ROUTES);
+
+    const qualifying: DriverSeasonQualifying[] =
+      await provider.getDriverSeasonQualifying("max_verstappen", 2023);
+
+    expect(qualifying).toHaveLength(22);
+    expect(qualifying[0]).toMatchObject({
+      race: { season: 2023, round: 1, name: "Bahrain Grand Prix" },
+      result: {
+        position: 1,
+        driver: { id: "max_verstappen" },
+        constructor: { id: "red_bull" },
+        q3: "1:29.708",
+      },
+    });
+    expectValid(driverSeasonQualifyingSchema.array(), qualifying);
   });
 
   it("maps a constructor's season results grouped by race", async () => {

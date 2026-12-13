@@ -22,6 +22,11 @@ const pages = [
     path: "/seasons/2023/drivers/max_verstappen",
     heading: "Max Verstappen",
   },
+  {
+    name: "confronto",
+    path: "/seasons/2023/compare?drivers=max_verstappen,perez",
+    heading: "Confronto piloti",
+  },
 ];
 
 async function waitForPage(page: Page, heading: string): Promise<void> {

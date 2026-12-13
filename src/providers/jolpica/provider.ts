@@ -13,7 +13,7 @@ import {
   parsePositiveInteger,
 } from "./mapper";
 
-import type { ChampionshipProgression } from "@/domain";
+import type { ChampionshipProgression, DriverSeasonQualifying } from "@/domain";
 
 import { buildProgression, type ProgressionRound } from "./progression";
 import type { RawRaceWithSprint } from "./schemas";
@@ -81,6 +81,19 @@ export function createJolpicaProvider(
           result: mapRaceResult(result),
         })),
       );
+    },
+
+    async getDriverSeasonQualifying(driverId, season) {
+      const races = await client.getDriverSeasonQualifying(season, driverId);
+      return races.flatMap((race) => {
+        const mappedRace = mapRace(race);
+        return race.QualifyingResults.map<DriverSeasonQualifying>(
+          (result, index) => ({
+            race: mappedRace,
+            result: mapQualifyingResult(result, index),
+          }),
+        );
+      });
     },
 
     async getConstructorSeasonResults(constructorId, season) {
