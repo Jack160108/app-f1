@@ -273,12 +273,15 @@ export function SearchPalette() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Meta+K Control+K"
-        aria-label={t("search.triggerAria")}
+        aria-label={`${t("search.trigger")} ⌘K — ${t("search.triggerAria")}`}
         className="border-line bg-surface text-muted hover:border-line-strong hover:text-ink focus-visible:outline-accent inline-flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm font-medium shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-2.5"
       >
         <SearchIcon className="size-4 shrink-0" />
         <span className="hidden lg:inline">{t("search.trigger")}</span>
-        <kbd className="border-line bg-surface-muted text-subtle hidden rounded border px-1.5 py-0.5 font-sans text-[10px] font-semibold lg:inline-block">
+        <kbd
+          aria-hidden="true"
+          className="border-line bg-surface-muted text-subtle hidden rounded border px-1.5 py-0.5 font-sans text-[10px] font-semibold lg:inline-block"
+        >
           ⌘K
         </kbd>
       </button>

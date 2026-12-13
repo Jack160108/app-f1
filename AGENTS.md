@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP21/MP22 completati, deployati e verificati in produzione**; prossimo: scegliere il nuovo MP |
-| Ultimo completato | MP21 cache durevole + MP22 soft 404 accettato; merge su `main`, auto-deploy Vercel attivo e smoke produzione verde |
-| Prossima azione concreta | Scegliere il prossimo MP (es. A16 qualità continua: axe, visual regression, coverage per gruppo) |
+| Mini-progetto corrente | **MP23 (A16 qualità continua: axe, visual regression, coverage per gruppo) completato** |
+| Ultimo completato | MP23: axe accessibility audits su 4 pagine, visual regression su 3 pagine (Linux CI), coverage per gruppo (domain, jolpica, openf1, f1live, root), CI artifacts |
+| Prossima azione concreta | Scegliere il prossimo MP (es. A17 head-to-head, A18 statistiche carriera, A19 pagina circuito) |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `HEAD` (docs: record MP21/MP22 production verification) |
+| Ultimo commit | `HEAD` (MP23: A16 qualità continua) |
 
 ---
 
@@ -140,6 +140,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP20 Evoluzione campionato per round `[x]`** — dominio `ChampionshipProgression`, provider `getSeasonProgression`, componente `ChampionshipChart` SVG accessibile con tabella equivalente, integrazione in pagina classifiche; DoD: test aggregazione con fixture multi-round, route/provider test, E2E, lint/typecheck/test/build verdi.
 - **MP21 Cache durevole progressione `[x]`** — wrapper `unstable_cache` (Next Data Cache) attorno a `getSeasonProgression`, TTL 30g per stagioni concluse e 10m per la corrente; la pagina classifiche usa il wrapper dentro `Suspense`; DoD: test selezione stagione/TTL/cache hit, lint/typecheck/test/build/E2E verdi, smoke produzione senza timeout a freddo.
 - **MP22 Status 404 `[x]`** — verificato che con Cache Components/PPR `notFound()` restituisce HTTP 200 + `<meta name="robots" content="noindex">`; un 404 reale richiederebbe un Proxy con controllo dati a ogni richiesta (latenza e rate limit Jolpica). Accettato soft 404 + `noindex`; DoD: verifica produzione della UI 404 e del meta noindex, decisione documentata, lint/typecheck/test/build verdi.
+- **MP23 Qualità continua (A16) `[x]`** — axe accessibility audits su 4 pagine principali (home, gara, classifiche, pilota) con zero violazioni serious/critical; visual regression screenshots per home, gara, classifiche (baselines generate su Linux CI); coverage per gruppo (domain ≥95/90/95/95, jolpica ≥85/80/85/85, openf1 ≥80/65/70/80, f1live ≥85/65/90/85, root ≥80/70/60/80); CI pubblica report coverage, Playwright HTML report e snapshot baselines; DoD: CI verde, axe senza serious/critical, baseline stabili, soglie per gruppo rispettate.
 
 ---
 
@@ -185,6 +186,11 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | MP21 | `getSeasonProgression` avvolto in `unstable_cache` (Next Data Cache) con chiave per stagione, TTL 30g concluse / 10m corrente | La cache file `.cache/` non persiste nelle funzioni serverless Vercel; `unstable_cache` persiste tra richieste e deploy, evitando refetch e timeout/429 a freddo. Scelto `unstable_cache` invece di `use cache` perché su serverless la cache in memoria non sopravvive alle richieste |
 | 2026-12-10 | MP21 | Wrapper in `src/lib/progression-cache.ts` con `isActiveSeason` puro e due cache (completed/active) | TTL diversi per stagione senza rendere il provider dipendente da Next; testabile con mock di `next/cache` |
 | 2026-12-10 | MP22 | Accettato soft 404 (HTTP 200 + `noindex`) per risorse inesistenti sotto Cache Components/PPR | Next invia la shell prima di `notFound()` (anche da `generateMetadata`); un 404 reale richiederebbe un Proxy con check Jolpica a ogni richiesta, con latenza e rischio rate limit. Il `noindex` automatico evita l'indicizzazione |
+| 2026-12-13 | MP23 | axe accessibility audits su 4 pagine principali con zero violazioni serious/critical | Lighthouse a11y 100 su 5 pagine confermato; axe conferma zero violazioni serious/critical su home, gara, classifiche, pilota |
+| 2026-12-13 | MP23 | Visual regression screenshots su 3 pagine (home, gara, classifiche) con baseline generate su Linux CI | Playwright `toHaveScreenshot` con `animations: disabled`, `maxDiffPixelRatio: 0.01`, baselines generate in CI Linux per stabilità cross-platform |
+| 2026-12-13 | MP23 | Coverage per gruppo: domain, jolpica, openf1, f1live, root | Sostituita soglia globale con soglie per gruppo per riflettere la realtà dei moduli; domain 95/90/95/95, jolpica 85/80/85/85, openf1 80/65/70/80, f1live 85/65/90/85, root 80/70/60/80 |
+| 2026-12-13 | MP23 | CI pubblica report coverage (HTML), Playwright HTML report e snapshot baselines | Artifact upload automatico in CI per auditabilità; `workflow_dispatch` input `update_snapshots` per rigenerare baseline |
+| 2026-12-13 | MP23 | In modalità `PITWALL_E2E_FIXTURES=1` la route extras restituisce `extras: null` | Rende deterministici axe/visual e riduce la gara E2E da ~22s a ~2s; extras restano coperti da test provider e smoke reali |
 
 ---
 
@@ -212,6 +218,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-10 | deepseek-v4.1-flash-free | MP21 | Cache durevole della progressione con `unstable_cache` (Data Cache Next): 30g concluse / 10m corrente, wrapper `src/lib/progression-cache.ts`, pagina classifiche aggiornata; 287 test unit verdi, 4 E2E, lint/typecheck/build verdi | Commit; poi MP22 status 404; verificare in produzione che il primo hit dopo deploy non vada in timeout |
 | 2026-12-10 | deepseek-v4.1-flash-free | MP22 | Verificato in locale che `notFound()` (anche da `generateMetadata`) restituisce 200 sotto PPR/Cache Components, con UI 404 + meta robots noindex; accettato soft 404 e documentato, nessun Proxy con chiamate Jolpica per richiesta | Push MP21+MP22 e redeploy Vercel; smoke produzione 200+noindex e primo hit 2023 a freddo |
 | 2026-12-10 | deepseek-v4.1-flash-free | deploy | PR #4 mergiata in `main` (`cbdf245`); auto-deploy Vercel attivato via Git integration e verificato con push su `main`; smoke produzione: home 0,58s, stagione 2023 1,46s, gara 2,40s, classifiche 2023 7,26s con grafico presente, URL inesistenti 200+noindex | Scegliere il prossimo MP (es. A16 qualità continua) |
+| 2026-12-13 | deepseek-v4.1-flash-free | MP23 | A16 qualità continua: axe audits (4 pagine, 0 violazioni serious/critical), visual regression (3 pagine, baseline Linux CI), coverage per gruppo (5 gruppi), CI artifacts; lint/typecheck/test/build/E2E verdi | Push e merge PR; scegliere prossimo MP (es. A17 head-to-head) |
 
 ---
 

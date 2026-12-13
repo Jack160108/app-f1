@@ -464,7 +464,7 @@ function ExtrasContent({
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
             {t("extras.strategy")}
           </h3>
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+          <div tabIndex={0} className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {stintsByDriver.size === 0 ? (
               <p className="text-muted text-sm">{t("extras.noTyre")}</p>
             ) : (
@@ -624,7 +624,7 @@ function ExtrasContent({
           {extras.pitStops.length === 0 ? (
             <p className="text-muted mt-3 text-sm">{t("extras.noPitStops")}</p>
           ) : (
-            <div className="mt-3 max-h-64 overflow-auto">
+            <div tabIndex={0} className="mt-3 max-h-64 overflow-auto">
               <table className="w-full min-w-[320px] text-left text-sm">
                 <thead className="text-subtle text-[10px] tracking-[0.08em] uppercase">
                   <tr>
@@ -668,7 +668,7 @@ function ExtrasContent({
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
             {t("extras.raceControl")}
           </h3>
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+          <div tabIndex={0} className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {extras.raceControl.length === 0 ? (
               <p className="text-muted text-sm">{t("extras.noMessages")}</p>
             ) : (
@@ -712,7 +712,7 @@ function ExtrasContent({
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
             {t("extras.teamRadio")}
           </h3>
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+          <div tabIndex={0} className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {extras.teamRadio.length === 0 ? (
               <p className="text-muted text-sm">{t("extras.noRadio")}</p>
             ) : (
@@ -751,7 +751,7 @@ function ExtrasContent({
             {t("extras.overtakesCount", { count: extras.overtakes.length })}
           </p>
           {extras.overtakes.length > 0 ? (
-            <ul className="text-muted mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
+            <ul tabIndex={0} className="text-muted mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
               {extras.overtakes.map((overtake, index) => (
                 <li key={`${overtake.date}-${index}`}>
                   <span className="font-semibold">

@@ -27,9 +27,7 @@ export function LanguageSwitcher() {
               lang={item}
               aria-pressed={isActive}
               disabled={isActive}
-              aria-label={
-                item === "it" ? t("header.italian") : t("header.english")
-              }
+              aria-label={`${LABELS[item]} — ${item === "it" ? t("header.italian") : t("header.english")}`}
               className={`focus-visible:outline-accent rounded-full px-2 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
                 isActive
                   ? "bg-ink text-canvas"

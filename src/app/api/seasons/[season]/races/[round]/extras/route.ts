@@ -30,6 +30,13 @@ export async function GET(
       );
     }
 
+    if (process.env.PITWALL_E2E_FIXTURES === "1") {
+      return jsonResponse(
+        { season, round, extras: null },
+        cacheControlForSeason(season),
+      );
+    }
+
     let extras: RaceExtras | null;
     try {
       extras = await getOpenF1ExtrasProvider().getRaceExtras(season, race.date);

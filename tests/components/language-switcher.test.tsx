@@ -36,13 +36,13 @@ describe("LanguageSwitcher", () => {
 
     expect(screen.getByTestId("probe")).toHaveTextContent("it:Calendario");
     expect(
-      screen.getByRole("button", { name: "Italiano" }),
+      screen.getByRole("button", { name: "IT — Italiano" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", { name: "English" }),
+      screen.getByRole("button", { name: "EN — English" }),
     ).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(screen.getByRole("button", { name: "English" }));
+    await user.click(screen.getByRole("button", { name: "EN — English" }));
 
     await waitFor(() => {
       expect(setLocaleAction).toHaveBeenCalledTimes(1);
@@ -58,7 +58,7 @@ describe("LanguageSwitcher", () => {
       </I18nProvider>,
     );
 
-    const active = screen.getByRole("button", { name: "Italiano" });
+    const active = screen.getByRole("button", { name: "IT — Italiano" });
     expect(active).toBeDisabled();
 
     await user.click(active);
