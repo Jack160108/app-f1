@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP24 (A17 head-to-head tra piloti): PR #6 aperta e checks verdi, da mergiare** |
-| Ultimo completato | MP23: axe, visual regression, coverage per gruppo, CI artifacts |
-| Prossima azione concreta | Mergiare PR #6 e verificare deploy; smoke produzione di `/seasons/2023/compare?drivers=max_verstappen,perez` |
+| Mini-progetto corrente | **MP24 (A7 head-to-head tra piloti) completato; scegliere il prossimo MP** |
+| Ultimo completato | MP24: confronto tra piloti su gare e qualifiche, pagina `/seasons/[season]/compare` |
+| Prossima azione concreta | Scegliere il prossimo MP dal backlog (es. A8 statistiche carriera o A9 pagina circuito) |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `08932b5` (MP24) su `feat/mp24-head-to-head`; PR #6 aperta con CI e Vercel verdi |
+| Ultimo commit | `179d379` (MP24: head-to-head driver comparison, #6) su `main`; tag `mp24-done` |
 
 ---
 
@@ -141,7 +141,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP21 Cache durevole progressione `[x]`** — wrapper `unstable_cache` (Next Data Cache) attorno a `getSeasonProgression`, TTL 30g per stagioni concluse e 10m per la corrente; la pagina classifiche usa il wrapper dentro `Suspense`; DoD: test selezione stagione/TTL/cache hit, lint/typecheck/test/build/E2E verdi, smoke produzione senza timeout a freddo.
 - **MP22 Status 404 `[x]`** — verificato che con Cache Components/PPR `notFound()` restituisce HTTP 200 + `<meta name="robots" content="noindex">`; un 404 reale richiederebbe un Proxy con controllo dati a ogni richiesta (latenza e rate limit Jolpica). Accettato soft 404 + `noindex`; DoD: verifica produzione della UI 404 e del meta noindex, decisione documentata, lint/typecheck/test/build verdi.
 - **MP23 Qualità continua (A16) `[x]`** — axe accessibility audits su 4 pagine principali (home, gara, classifiche, pilota) con zero violazioni serious/critical; visual regression screenshots per home, gara, classifiche (baselines generate su Linux CI); coverage per gruppo (domain ≥95/90/95/95, jolpica ≥85/80/85/85, openf1 ≥80/65/70/80, f1live ≥85/65/90/85, root ≥80/70/60/80); CI pubblica report coverage, Playwright HTML report e snapshot baselines; DoD: CI verde, axe senza serious/critical, baseline stabili, soglie per gruppo rispettate.
-- **MP24 Head-to-head (A17) `[~]`** — confronto tra due piloti della stagione su gare e qualifiche: testa a testa (arrivi e qualifiche), punti, vittorie, podi, pole, giri veloci, ritiri e tabella round per round con "n/d" sui dati mancanti. Pagina `/seasons/[season]/compare?drivers=a,b` con selettori accessibili e link dal profilo pilota/nav stagione. Implementazione e DoD tecnica completate (funzione pura, provider/client con fixture reale, query non valida, E2E dal profilo, lint/typecheck/test/build/E2E verdi); commit `08932b5` e PR #6 aperta con checks verdi, resta il merge. **DoD:** funzione pura testata (ritiri, DSQ, tempi/qualifiche assenti), provider/client testati con fixture reale, query non valida gestita senza errori, E2E dal profilo pilota, lint/typecheck/test/build/E2E verdi.
+- **MP24 Head-to-head (A7) `[x]`** — confronto tra due piloti della stagione su gare e qualifiche: testa a testa (arrivi e qualifiche), punti, vittorie, podi, pole, giri veloci, ritiri e tabella round per round con "n/d" sui dati mancanti. Pagina `/seasons/[season]/compare?drivers=a,b` con selettori accessibili e link dal profilo pilota/nav stagione; PR #6 mergiata (`179d379`), tag `mp24-done`, CI main verde e smoke produzione 200. **DoD:** funzione pura testata (ritiri, DSQ, tempi/qualifiche assenti), provider/client testati con fixture reale, query non valida gestita senza errori, E2E dal profilo pilota, lint/typecheck/test/build/E2E verdi.
 
 ---
 
@@ -225,6 +225,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | deepseek-v4.1-flash-free | MP23 | A16 qualità continua: axe audits (4 pagine, 0 violazioni serious/critical), visual regression (3 pagine, baseline Linux CI), coverage per gruppo (5 gruppi), CI artifacts; lint/typecheck/test/build/E2E verdi | Push e merge PR; scegliere prossimo MP (es. A17 head-to-head) |
 | 2026-12-13 | deepseek-v4.1-flash-free | deploy MP23 | PR #5 mergiata (`536a60f`), tag `mp23-done`; CI main verde con baseline visive; smoke produzione: home 1,48s, gara 2,57s, classifiche 6,79s; E2E gara resa deterministica in fixture | Scegliere il prossimo MP (es. A17 head-to-head) |
 | 2026-12-13 | deepseek-v4.1-flash-free | MP24 | Head-to-head piloti: provider qualifiche + fixture reale, `compareDrivers`, pagina `/seasons/[season]/compare`, selettori, link da profilo/nav, i18n it/en, E2E flusso/query non valida, axe sulla pagina confronto; lint/typecheck/297 test/build/E2E (11 pass, 3 visual skip locali) verdi; smoke locale produzione 200 in 1,54s; commit `08932b5` e PR #6 con CI/Vercel verdi | Mergiare PR #6; verificare deploy e smoke reale della pagina confronto |
+| 2026-12-13 | deepseek-v4.1-flash-free | deploy MP24 | PR #6 mergiata (`179d379`), tag `mp24-done`; CI main verde; smoke produzione `/seasons/2023/compare?drivers=max_verstappen,perez` 200 in 0,46s (primo hit 3,87s) con statistiche e tabella round | Scegliere il prossimo MP (es. A8 statistiche carriera o A9 pagina circuito) |
 
 ---
 
@@ -247,7 +248,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | A4 | Prossima gara + countdown (completata: MP17) | Alta | S | Jolpica |
 | A5 | Condivisione + OG image | Media | M | - |
 | A6 | Evoluzione del campionato per round (completata: MP20) | Alta | M | Jolpica |
-| A7 | Head-to-head tra piloti | Media | M | Jolpica |
+| A7 | Head-to-head tra piloti (completata: MP24) | Media | M | Jolpica |
 | A8 | Statistiche carriera pilota | Media | M | Jolpica |
 | A9 | Pagina circuito | Media | M | Jolpica + `src/data` |
 | A10 | Timeline strategia/pit | Media | M | OpenF1 / F1 live |
@@ -348,7 +349,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   `role="img"` + descrizione/tabella, E2E.
 - **Sforzo/rischi:** M; rischio rate limit → limite ai round richiesti e cache per stagione.
 
-#### A7 — Head-to-head tra piloti
+#### A7 — Head-to-head tra piloti (completata: MP24)
 
 - **Obiettivo:** confronto tra due piloti (o compagni di team) su qualifiche e gare.
 - **Dati:** Jolpica risultati e qualifiche della stagione selezionata; eventualmente carriera.
