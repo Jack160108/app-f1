@@ -301,6 +301,25 @@ const it = {
   "driver.resultsEyebrow": "Stagione",
   "driver.resultsTitle": "Risultati della stagione",
   "driver.resultsCount": "{count} gare",
+  "driver.careerEyebrow": "Carriera",
+  "driver.careerTitle": "Statistiche di carriera",
+  "driver.careerDescription": "Dal {first} al {last}, dati Jolpica.",
+  "driver.careerSeasons": "Stagioni",
+  "driver.careerSeasonsDetail": "Disputate",
+  "driver.careerRaces": "Gare",
+  "driver.careerRacesDetail": "In carriera",
+  "driver.careerWins": "Vittorie",
+  "driver.careerWinsDetail": "Primi posti",
+  "driver.careerPodiums": "Podi",
+  "driver.careerPodiumsDetail": "Top 3",
+  "driver.careerPoles": "Pole",
+  "driver.careerPolesDetail": "Prima posizione",
+  "driver.careerFastestLaps": "Giri veloci",
+  "driver.careerFastestLapsDetail": "Migliori giri",
+  "driver.careerTableAria": "Statistiche di carriera per stagione",
+  "driver.careerTableCaption":
+    "Statistiche di carriera per stagione di {driver}",
+  "driver.careerEmpty": "Nessuna stagione disponibile.",
 
   "constructor.metaInvalid": "Costruttore non valido",
   "constructor.metaTitle": "Costruttore · Stagione {season}",
@@ -320,11 +339,13 @@ const it = {
   "compare.metaTitle": "Confronto piloti · Stagione {season}",
   "compare.eyebrow": "Testa a testa",
   "compare.title": "Confronto piloti",
-  "compare.description": "Confronta due piloti della stagione su gare e qualifiche.",
+  "compare.description":
+    "Confronta due piloti della stagione su gare e qualifiche.",
   "compare.driverA": "Primo pilota",
   "compare.driverB": "Secondo pilota",
   "compare.submit": "Confronta",
-  "compare.invalidQuery": "Scegli due piloti diversi per iniziare il confronto.",
+  "compare.invalidQuery":
+    "Scegli due piloti diversi per iniziare il confronto.",
   "compare.noDrivers": "Nessun pilota disponibile per questa stagione.",
   "compare.summaryEyebrow": "Stagione",
   "compare.summaryTitle": "Riepilogo",
@@ -340,7 +361,6 @@ const it = {
   "compare.roundsTitle": "Round per round",
   "compare.noRounds": "Nessun round confrontabile.",
   "compare.driverLink": "Confronta",
-
 
   "error.genericTitle": "Qualcosa è andato storto",
   "error.genericDescription":
@@ -858,6 +878,24 @@ const en: Record<MessageKey, string> = {
   "driver.resultsEyebrow": "Season",
   "driver.resultsTitle": "Season results",
   "driver.resultsCount": "{count} races",
+  "driver.careerEyebrow": "Career",
+  "driver.careerTitle": "Career statistics",
+  "driver.careerDescription": "From {first} to {last}, Jolpica data.",
+  "driver.careerSeasons": "Seasons",
+  "driver.careerSeasonsDetail": "Entered",
+  "driver.careerRaces": "Races",
+  "driver.careerRacesDetail": "Career",
+  "driver.careerWins": "Wins",
+  "driver.careerWinsDetail": "First places",
+  "driver.careerPodiums": "Podiums",
+  "driver.careerPodiumsDetail": "Top 3",
+  "driver.careerPoles": "Poles",
+  "driver.careerPolesDetail": "First place",
+  "driver.careerFastestLaps": "Fastest laps",
+  "driver.careerFastestLapsDetail": "Best laps",
+  "driver.careerTableAria": "Career statistics by season",
+  "driver.careerTableCaption": "Career statistics by season for {driver}",
+  "driver.careerEmpty": "No seasons available.",
 
   "constructor.metaInvalid": "Invalid constructor",
   "constructor.metaTitle": "Constructor · Season {season}",
@@ -877,11 +915,13 @@ const en: Record<MessageKey, string> = {
   "compare.metaTitle": "Driver comparison · Season {season}",
   "compare.eyebrow": "Head-to-head",
   "compare.title": "Driver comparison",
-  "compare.description": "Compare two drivers from the season across races and qualifying.",
+  "compare.description":
+    "Compare two drivers from the season across races and qualifying.",
   "compare.driverA": "First driver",
   "compare.driverB": "Second driver",
   "compare.submit": "Compare",
-  "compare.invalidQuery": "Choose two different drivers to start the comparison.",
+  "compare.invalidQuery":
+    "Choose two different drivers to start the comparison.",
   "compare.noDrivers": "No drivers available for this season.",
   "compare.summaryEyebrow": "Season",
   "compare.summaryTitle": "Summary",
@@ -897,7 +937,6 @@ const en: Record<MessageKey, string> = {
   "compare.roundsTitle": "Round by round",
   "compare.noRounds": "No comparable rounds.",
   "compare.driverLink": "Compare",
-
 
   "error.genericTitle": "Something went wrong",
   "error.genericDescription":

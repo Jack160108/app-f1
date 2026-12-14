@@ -457,23 +457,55 @@ describe("Jolpica client", () => {
     expect(races[0]?.Results).toHaveLength(1);
     expect(races[0]?.Results[0]?.Driver.driverId).toBe("michael_schumacher");
     expect(races[0]?.season).toBe("2004");
-    await expect(client.getCircuitWinners("  ")).rejects.toBeInstanceOf(RangeError);
+    await expect(client.getCircuitWinners("  ")).rejects.toBeInstanceOf(
+      RangeError,
+    );
+  });
+
+  it("fetches a driver's full career results and poles", async () => {
+    const { client } = createClient({
+      "/ergast/f1/drivers/kubica/results/?limit=100&offset=0": loadFixture(
+        "jolpica",
+        "driver-career-results-kubica.json",
+      ),
+      "/ergast/f1/drivers/kubica/qualifying/1/?limit=100&offset=0": loadFixture(
+        "jolpica",
+        "driver-career-poles-kubica.json",
+      ),
+    });
+
+    const races = await client.getDriverCareerResults("kubica");
+    const poles = await client.getDriverCareerPoles("kubica");
+
+    expect(races).toHaveLength(99);
+    expect(races[0]?.Results[0]?.Driver.driverId).toBe("kubica");
+    expect(races[0]?.season).toBe("2006");
+    expect(poles).toHaveLength(1);
+    expect(poles[0]?.QualifyingResults[0]?.Driver.driverId).toBe("kubica");
+    await expect(client.getDriverCareerResults("  ")).rejects.toBeInstanceOf(
+      RangeError,
+    );
+    await expect(client.getDriverCareerPoles("  ")).rejects.toBeInstanceOf(
+      RangeError,
+    );
   });
 
   it("fetches circuit poles", async () => {
     const { client } = createClient({
-      "/ergast/f1/circuits/bahrain/qualifying/1/?limit=100&offset=0": loadFixture(
-        "jolpica",
-        "circuit-poles-bahrain.json",
-      ),
+      "/ergast/f1/circuits/bahrain/qualifying/1/?limit=100&offset=0":
+        loadFixture("jolpica", "circuit-poles-bahrain.json"),
     });
 
     const races = await client.getCircuitPoles("bahrain");
 
     expect(races).toHaveLength(22);
     expect(races[0]?.QualifyingResults).toHaveLength(1);
-    expect(races[0]?.QualifyingResults[0]?.Driver.driverId).toBe("michael_schumacher");
+    expect(races[0]?.QualifyingResults[0]?.Driver.driverId).toBe(
+      "michael_schumacher",
+    );
     expect(races[0]?.season).toBe("2004");
-    await expect(client.getCircuitPoles("  ")).rejects.toBeInstanceOf(RangeError);
+    await expect(client.getCircuitPoles("  ")).rejects.toBeInstanceOf(
+      RangeError,
+    );
   });
 });

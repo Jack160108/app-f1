@@ -83,6 +83,7 @@ function createFakeProvider(
       ],
     }),
     getCircuitHistory: async () => null,
+    getDriverCareer: async () => null,
     ...overrides,
   };
 }

@@ -3,6 +3,7 @@ import type {
   CircuitHistory,
   ConstructorSeasonResult,
   ConstructorStanding,
+  DriverCareer,
   DriverSeasonQualifying,
   DriverSeasonResult,
   DriverStanding,
@@ -47,6 +48,7 @@ export interface HistoricalProvider {
   ): Promise<ConstructorSeasonResult[]>;
   getSeasonProgression(season: number): Promise<ChampionshipProgression>;
   getCircuitHistory(circuitId: string): Promise<CircuitHistory | null>;
+  getDriverCareer(driverId: string): Promise<DriverCareer | null>;
 }
 
 export interface LiveProvider {

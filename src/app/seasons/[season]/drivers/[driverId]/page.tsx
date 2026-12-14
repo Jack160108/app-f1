@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { DriverCareerSection } from "@/components/driver-career";
 import { DriverFavoriteButton } from "@/components/driver-favorite-button";
 import { DriverSeasonTable } from "@/components/driver-season-table";
 import { SeasonNav } from "@/components/season-nav";
 import { SeasonSelector } from "@/components/season-selector";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
+import { getCachedDriverCareer } from "@/lib/career-cache";
 import {
   formatBirthDate,
   formatDriverName,
@@ -19,6 +21,8 @@ import { createTranslator } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { parseEntityId, parseSeasonValue } from "@/lib/route-params";
 import { getHistoricalProvider } from "@/providers";
+
+export const maxDuration = 60;
 
 export async function generateMetadata({
   params,
@@ -52,9 +56,10 @@ export default async function DriverPage({
   await connection();
 
   const provider = getHistoricalProvider();
-  const [seasons, entries] = await Promise.all([
+  const [seasons, entries, career] = await Promise.all([
     provider.getSeasons(),
     provider.getDriverSeasonResults(driverId, season),
+    getCachedDriverCareer(driverId),
   ]);
 
   if (entries.length === 0) {
@@ -69,8 +74,7 @@ export default async function DriverPage({
   );
   const wins = entries.filter((entry) => entry.result.position === 1).length;
   const podiums = entries.filter(
-    (entry) =>
-      entry.result.position !== null && entry.result.position <= 3,
+    (entry) => entry.result.position !== null && entry.result.position <= 3,
   ).length;
 
   return (
@@ -178,8 +182,7 @@ export default async function DriverPage({
             />
           </dl>
 
-          {driver.dateOfBirth !== null &&
-          driver.dateOfBirth !== undefined ? (
+          {driver.dateOfBirth !== null && driver.dateOfBirth !== undefined ? (
             <p className="text-subtle mt-3 text-xs">
               {t("driver.born")} {formatBirthDate(driver.dateOfBirth, locale)}
             </p>
@@ -197,6 +200,12 @@ export default async function DriverPage({
         />
       </div>
 
+      {career !== null ? (
+        <div className="mt-8">
+          <DriverCareerSection career={career} locale={locale} />
+        </div>
+      ) : null}
+
       <section aria-labelledby="driver-results-title" className="mt-8">
         <SectionHeading
           id="driver-results-title"
@@ -209,7 +218,11 @@ export default async function DriverPage({
           }
         />
         <div className="mt-4">
-          <DriverSeasonTable season={season} entries={entries} locale={locale} />
+          <DriverSeasonTable
+            season={season}
+            entries={entries}
+            locale={locale}
+          />
         </div>
       </section>
     </div>

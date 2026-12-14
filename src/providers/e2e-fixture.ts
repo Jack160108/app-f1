@@ -3,6 +3,7 @@ import type {
   ConstructorSeasonResult,
   ConstructorStanding,
   Driver,
+  DriverCareer,
   DriverSeasonQualifying,
   DriverSeasonResult,
   DriverStanding,
@@ -147,6 +148,28 @@ const circuitHistory: CircuitHistory = {
   },
 };
 
+const driverCareer: DriverCareer = {
+  driver,
+  seasons: [
+    {
+      season: 2023,
+      races: 1,
+      wins: 1,
+      podiums: 1,
+      poles: 1,
+      fastestLaps: 0,
+    },
+  ],
+  totalRaces: 1,
+  totalWins: 1,
+  totalPodiums: 1,
+  totalPoles: 1,
+  totalFastestLaps: 0,
+  totalSeasons: 1,
+  firstSeason: 2023,
+  lastSeason: 2023,
+};
+
 export function createE2EFixtureProvider(): HistoricalProvider {
   const driverEntries: DriverSeasonResult[] = [{ race, result: winner }];
   const constructorEntries: ConstructorSeasonResult[] = [
@@ -160,24 +183,18 @@ export function createE2EFixtureProvider(): HistoricalProvider {
       {
         driver,
         constructor,
-        progression: [
-          { round: 1, position: 1, totalPoints: 25 },
-        ],
+        progression: [{ round: 1, position: 1, totalPoints: 25 }],
       },
       {
         driver: teammate,
         constructor,
-        progression: [
-          { round: 1, position: 2, totalPoints: 18 },
-        ],
+        progression: [{ round: 1, position: 2, totalPoints: 18 }],
       },
     ],
     constructors: [
       {
         constructor,
-        progression: [
-          { round: 1, position: 1, totalPoints: 43 },
-        ],
+        progression: [{ round: 1, position: 1, totalPoints: 43 }],
       },
     ],
   };
@@ -230,6 +247,9 @@ export function createE2EFixtureProvider(): HistoricalProvider {
     },
     async getCircuitHistory(id) {
       return id === race.circuit.id ? circuitHistory : null;
+    },
+    async getDriverCareer(id) {
+      return id === driver.id ? driverCareer : null;
     },
   };
 }

@@ -48,6 +48,8 @@ export const JOLPICA_HOURLY_LIMIT = {
   sustainedIntervalMs: 60 * 60 * 1000,
 } as const;
 
+export const JOLPICA_DRIVER_CAREER_TTL_MS = 6 * 60 * 60 * 1000;
+
 export function createJolpicaRateLimiter(): RateLimiter {
   return new CompositeRateLimiter([
     new TokenBucketRateLimiter(JOLPICA_PER_SECOND_LIMIT),
@@ -103,6 +105,8 @@ export interface JolpicaClient {
   getSeasonSprintResults(season: number): Promise<RawRaceWithSprint[]>;
   getCircuitWinners(circuitId: string): Promise<RawRaceWithResults[]>;
   getCircuitPoles(circuitId: string): Promise<RawRaceWithQualifying[]>;
+  getDriverCareerResults(driverId: string): Promise<RawRaceWithResults[]>;
+  getDriverCareerPoles(driverId: string): Promise<RawRaceWithQualifying[]>;
 }
 
 export class JolpicaResponseError extends Error {
@@ -602,6 +606,46 @@ export function createJolpicaClient(
       const pages = await collectPages(
         (query) => paginatedUrl(path, query),
         (url) => request(url, rawQualifyingResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithQualifying, RawQualifyingResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.QualifyingResults,
+        (race, QualifyingResults) => ({ ...race, QualifyingResults }),
+      );
+    },
+
+    async getDriverCareerResults(driverId) {
+      assertEntityId(driverId, "driverId");
+      const path = `${baseUrl}drivers/${encodeURIComponent(driverId)}/results/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) =>
+          request(url, rawResultsResponseSchema, JOLPICA_DRIVER_CAREER_TTL_MS),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getDriverCareerPoles(driverId) {
+      assertEntityId(driverId, "driverId");
+      const path = `${baseUrl}drivers/${encodeURIComponent(driverId)}/qualifying/1/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) =>
+          request(
+            url,
+            rawQualifyingResponseSchema,
+            JOLPICA_DRIVER_CAREER_TTL_MS,
+          ),
         (page) => page.MRData,
         pageSize,
         maxPages,

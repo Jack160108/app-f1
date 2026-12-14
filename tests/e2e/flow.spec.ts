@@ -33,6 +33,14 @@ test("naviga stagione, gara, classifiche e dettaglio pilota", async ({
   await expect(
     page.getByRole("heading", { name: "Risultati della stagione" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Statistiche di carriera" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", {
+      name: "Statistiche di carriera per stagione di Max Verstappen",
+    }),
+  ).toBeVisible();
 });
 
 test("confronta due piloti dal profilo pilota", async ({ page }) => {
@@ -45,9 +53,7 @@ test("confronta due piloti dal profilo pilota", async ({ page }) => {
   await page.getByLabel("Secondo pilota").selectOption("perez");
   await page.getByRole("button", { name: "Confronta" }).click();
 
-  await expect(
-    page.getByRole("heading", { name: "Riepilogo" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Riepilogo" })).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Testa a testa" }),
   ).toBeVisible();
@@ -65,9 +71,7 @@ test("gestisce una query di confronto non valida", async ({ page }) => {
     page.getByRole("heading", { name: "Confronto piloti" }),
   ).toBeVisible();
   await expect(
-    page
-      .locator("#main-content")
-      .getByText(/Scegli due piloti diversi/),
+    page.locator("#main-content").getByText(/Scegli due piloti diversi/),
   ).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Testa a testa" }),
@@ -142,7 +146,9 @@ test("cambia lingua in inglese e la mantiene dopo il reload", async ({
 test("apre la scheda circuito dal calendario", async ({ page }) => {
   await page.goto("/seasons/2023");
 
-  await page.getByRole("link", { name: "Bahrain International Circuit" }).click();
+  await page
+    .getByRole("link", { name: "Bahrain International Circuit" })
+    .click();
 
   await expect(
     page.getByRole("heading", { name: "Bahrain International Circuit" }),

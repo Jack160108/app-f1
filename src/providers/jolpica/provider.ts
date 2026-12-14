@@ -13,8 +13,13 @@ import {
   parsePositiveInteger,
 } from "./mapper";
 
-import type { ChampionshipProgression, DriverSeasonQualifying } from "@/domain";
+import type {
+  ChampionshipProgression,
+  DriverCareer,
+  DriverSeasonQualifying,
+} from "@/domain";
 
+import { buildDriverCareer } from "@/lib/career";
 import {
   RECENT_CIRCUIT_EDITIONS,
   buildCircuitHistory,
@@ -202,6 +207,37 @@ export function createJolpicaProvider(
         poles,
         recentResults: new Map(recentResultEntries),
       });
+    },
+
+    async getDriverCareer(driverId): Promise<DriverCareer | null> {
+      const [resultRaces, poleRaces] = await Promise.all([
+        client.getDriverCareerResults(driverId),
+        client.getDriverCareerPoles(driverId),
+      ]);
+
+      const results = resultRaces.flatMap((race) => {
+        const mappedRace = mapRace(race);
+        return race.Results.map((result) => ({
+          race: mappedRace,
+          result: mapRaceResult(result),
+        }));
+      });
+
+      const poles = poleRaces.flatMap((race) => {
+        const mappedRace = mapRace(race);
+        return race.QualifyingResults.map((result, index) =>
+          mapQualifyingResult(result, index),
+        )
+          .filter((result) => result.position === 1)
+          .map((result) => ({ race: mappedRace, result }));
+      });
+
+      const driver = results[0]?.result.driver ?? poles[0]?.result.driver;
+      if (driver === undefined) {
+        return null;
+      }
+
+      return buildDriverCareer(driver, results, poles);
     },
   };
 }

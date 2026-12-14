@@ -3,6 +3,7 @@ export * from "./circuit-history";
 export * from "./common";
 export * from "./constructor";
 export * from "./driver";
+export * from "./driver-career";
 export * from "./lap";
 export * from "./live-session";
 export * from "./live-snapshot";

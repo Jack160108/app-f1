@@ -4,6 +4,7 @@ import {
   CircuitHistory,
   constructorSeasonResultSchema,
   constructorStandingSchema,
+  driverCareerSchema,
   driverSeasonQualifyingSchema,
   driverSeasonResultSchema,
   driverStandingSchema,
@@ -14,6 +15,7 @@ import {
   sprintResultSchema,
   type ConstructorSeasonResult,
   type ConstructorStanding,
+  type DriverCareer,
   type DriverSeasonQualifying,
   type DriverSeasonResult,
   type DriverStanding,
@@ -135,6 +137,20 @@ const CIRCUIT_POLES_ROUTES = {
   "/ergast/f1/circuits/bahrain/qualifying/1/?limit=100&offset=0": loadFixture(
     "jolpica",
     "circuit-poles-bahrain.json",
+  ),
+};
+
+const DRIVER_CAREER_RESULTS_ROUTES = {
+  "/ergast/f1/drivers/kubica/results/?limit=100&offset=0": loadFixture(
+    "jolpica",
+    "driver-career-results-kubica.json",
+  ),
+};
+
+const DRIVER_CAREER_POLES_ROUTES = {
+  "/ergast/f1/drivers/kubica/qualifying/1/?limit=100&offset=0": loadFixture(
+    "jolpica",
+    "driver-career-poles-kubica.json",
   ),
 };
 
@@ -433,8 +449,10 @@ describe("JolpicaProvider", () => {
   it("maps a driver's season results with the related races", async () => {
     const { provider } = createProvider(DRIVER_RESULTS_ROUTES);
 
-    const results: DriverSeasonResult[] =
-      await provider.getDriverSeasonResults("max_verstappen", 2023);
+    const results: DriverSeasonResult[] = await provider.getDriverSeasonResults(
+      "max_verstappen",
+      2023,
+    );
 
     expect(results).toHaveLength(22);
     expect(results[0]).toMatchObject({
@@ -492,7 +510,8 @@ describe("JolpicaProvider", () => {
       ...EMPTY_RACE_RESULTS,
     });
 
-    const history: CircuitHistory | null = await provider.getCircuitHistory("bahrain");
+    const history: CircuitHistory | null =
+      await provider.getCircuitHistory("bahrain");
 
     expect(history).not.toBeNull();
     expect(history?.circuit.id).toBe("bahrain");
@@ -537,5 +556,48 @@ describe("JolpicaProvider", () => {
 
     const history = await provider.getCircuitHistory("unknown");
     expect(history).toBeNull();
+  });
+
+  it("aggregates a driver's full career from results and poles", async () => {
+    const { provider } = createProvider({
+      ...DRIVER_CAREER_RESULTS_ROUTES,
+      ...DRIVER_CAREER_POLES_ROUTES,
+    });
+
+    const career: DriverCareer | null =
+      await provider.getDriverCareer("kubica");
+
+    expect(career).not.toBeNull();
+    expect(career?.driver.id).toBe("kubica");
+    expect(career?.totalRaces).toBe(99);
+    expect(career?.totalWins).toBe(1);
+    expect(career?.totalPodiums).toBe(12);
+    expect(career?.totalPoles).toBe(1);
+    expect(career?.totalFastestLaps).toBe(1);
+    expect(career?.totalSeasons).toBe(7);
+    expect(career?.firstSeason).toBe(2006);
+    expect(career?.lastSeason).toBe(2021);
+    expect(career?.seasons[0]?.season).toBe(2021);
+    expectValid(driverCareerSchema, career);
+  });
+
+  it("returns null for a driver without career data", async () => {
+    const empty = {
+      MRData: {
+        xmlns: "",
+        series: "f1",
+        url: "",
+        limit: "100",
+        offset: "0",
+        total: "0",
+        RaceTable: { Races: [] },
+      },
+    };
+    const { provider } = createProvider({
+      "/ergast/f1/drivers/unknown/results/?limit=100&offset=0": empty,
+      "/ergast/f1/drivers/unknown/qualifying/1/?limit=100&offset=0": empty,
+    });
+
+    expect(await provider.getDriverCareer("unknown")).toBeNull();
   });
 });
