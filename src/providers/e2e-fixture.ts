@@ -1,4 +1,5 @@
 import type {
+  CircuitHistory,
   ConstructorSeasonResult,
   ConstructorStanding,
   Driver,
@@ -123,6 +124,29 @@ const constructorStanding: ConstructorStanding = {
   constructor,
 };
 
+const circuitHistory: CircuitHistory = {
+  circuit: race.circuit,
+  editions: [
+    {
+      race,
+      winner,
+      pole: winnerQualifying,
+      fastestLap: winner,
+    },
+  ],
+  totalEditions: 1,
+  firstSeason: 2023,
+  lastSeason: 2023,
+  wins: {
+    drivers: [{ driver, count: 1 }],
+    constructors: [{ constructor, count: 1 }],
+  },
+  poles: {
+    drivers: [{ driver, count: 1 }],
+    constructors: [{ constructor, count: 1 }],
+  },
+};
+
 export function createE2EFixtureProvider(): HistoricalProvider {
   const driverEntries: DriverSeasonResult[] = [{ race, result: winner }];
   const constructorEntries: ConstructorSeasonResult[] = [
@@ -203,6 +227,9 @@ export function createE2EFixtureProvider(): HistoricalProvider {
     },
     async getSeasonProgression() {
       return driverProgression;
+    },
+    async getCircuitHistory(id) {
+      return id === race.circuit.id ? circuitHistory : null;
     },
   };
 }

@@ -38,22 +38,22 @@ describe("RaceCalendar", () => {
     render(<RaceCalendar season={2023} races={races} />);
 
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(6);
     expect(links[0]).toHaveAttribute("href", "/seasons/2023/races/1");
-    expect(links[1]).toHaveAttribute("href", "/seasons/2023/races/2");
+    expect(links[1]).toHaveAttribute("href", "/circuits/bahrain");
+    expect(links[2]).toHaveAttribute("href", "/seasons/2023/races/1");
+    expect(links[3]).toHaveAttribute("href", "/seasons/2023/races/2");
+    expect(links[4]).toHaveAttribute("href", "/circuits/jeddah");
+    expect(links[5]).toHaveAttribute("href", "/seasons/2023/races/2");
 
     expect(
       within(links[0]).getByText("Bahrain Grand Prix"),
     ).toBeInTheDocument();
     expect(
-      within(links[0]).getByText("Bahrain International Circuit"),
+      within(links[1]).getByText("Bahrain International Circuit"),
     ).toBeInTheDocument();
-    expect(within(links[0]).getAllByText(/5 mar 2023/).length).toBeGreaterThan(
-      0,
-    );
-    expect(within(links[1]).getAllByText(/19 mar 2023/).length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText(/5 mar 2023/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/19 mar 2023/).length).toBeGreaterThan(0);
   });
 
   it("shows an empty state when there are no races", () => {

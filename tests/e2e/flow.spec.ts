@@ -9,7 +9,9 @@ test("naviga stagione, gara, classifiche e dettaglio pilota", async ({
     page.getByRole("heading", { name: "Stagione 2023" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: /Bahrain Grand Prix/ }).click();
+  await page
+    .getByRole("link", { name: "Bahrain Grand Prix", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Bahrain Grand Prix" }),
   ).toBeVisible();
@@ -63,7 +65,9 @@ test("gestisce una query di confronto non valida", async ({ page }) => {
     page.getByRole("heading", { name: "Confronto piloti" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/Scegli due piloti diversi/),
+    page
+      .locator("#main-content")
+      .getByText(/Scegli due piloti diversi/),
   ).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Testa a testa" }),
@@ -133,4 +137,45 @@ test("cambia lingua in inglese e la mantiene dopo il reload", async ({
   await expect(
     page.getByRole("link", { name: "Calendar" }).first(),
   ).toBeVisible();
+});
+
+test("apre la scheda circuito dal calendario", async ({ page }) => {
+  await page.goto("/seasons/2023");
+
+  await page.getByRole("link", { name: "Bahrain International Circuit" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Bahrain International Circuit" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Albo del circuito" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Ultime edizioni" }),
+  ).toBeVisible();
+});
+
+test("apre la scheda circuito dalla pagina gara", async ({ page }) => {
+  await page.goto("/seasons/2023/races/1");
+
+  await page.getByRole("link", { name: "Scheda circuito" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Bahrain International Circuit" }),
+  ).toBeVisible();
+});
+
+test("gestisce un circuito inesistente con la pagina non trovata", async ({
+  page,
+}) => {
+  const response = await page.goto("/circuits/circuito-inesistente");
+
+  expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Pagina non trovata" }),
+  ).toBeVisible();
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
 });

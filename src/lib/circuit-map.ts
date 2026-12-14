@@ -8,6 +8,10 @@ const geoJsonFeatureSchema = z.object({
     id: z.string(),
     Location: z.string(),
     Name: z.string(),
+    length: z.number().optional(),
+    opened: z.number().optional(),
+    firstgp: z.number().optional(),
+    altitude: z.number().optional(),
   }),
   geometry: z.object({
     type: z.literal("LineString"),
@@ -26,6 +30,12 @@ interface CircuitMap {
   points: Array<{ x: number; y: number }>;
   totalLength: number;
   startPoint: { x: number; y: number };
+  name: string;
+  location: string;
+  lengthMeters: number | null;
+  opened: number | null;
+  firstGrandPrix: number | null;
+  altitude: number | null;
 }
 
 interface CircuitMapCache {
@@ -113,6 +123,12 @@ function buildCircuitCache(): CircuitMapCache {
       points,
       totalLength,
       startPoint: points[0],
+      name: feature.properties.Name,
+      location: feature.properties.Location,
+      lengthMeters: feature.properties.length ?? null,
+      opened: feature.properties.opened ?? null,
+      firstGrandPrix: feature.properties.firstgp ?? null,
+      altitude: feature.properties.altitude ?? null,
     };
 
     const locKey = normalize(feature.properties.Location);

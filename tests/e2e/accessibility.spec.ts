@@ -27,6 +27,11 @@ const pages = [
     path: "/seasons/2023/compare?drivers=max_verstappen,perez",
     heading: "Confronto piloti",
   },
+  {
+    name: "circuito",
+    path: "/circuits/bahrain",
+    heading: "Bahrain International Circuit",
+  },
 ];
 
 async function waitForPage(page: Page, heading: string): Promise<void> {

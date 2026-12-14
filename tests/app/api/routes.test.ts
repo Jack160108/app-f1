@@ -135,6 +135,7 @@ function createFakeProvider(
         },
       ],
     }),
+    getCircuitHistory: async () => null,
     ...overrides,
   };
 }

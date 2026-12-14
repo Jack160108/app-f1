@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP24 (A7 head-to-head tra piloti) completato; scegliere il prossimo MP** |
-| Ultimo completato | MP24: confronto tra piloti su gare e qualifiche, pagina `/seasons/[season]/compare` |
-| Prossima azione concreta | Scegliere il prossimo MP dal backlog (es. A8 statistiche carriera o A9 pagina circuito) |
+| Mini-progetto corrente | **MP25 (A9 pagina circuito) completato; scegliere il prossimo MP** |
+| Ultimo completato | MP25: pagina `/circuits/[circuitId]` con dati circuito, mappa, ultime edizioni e record |
+| Prossima azione concreta | Scegliere il prossimo MP dal backlog (es. A8 statistiche carriera o A10 timeline strategia) |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | `179d379` (MP24: head-to-head driver comparison, #6) su `main`; tag `mp24-done` |
+| Ultimo commit | MP25 su `main`; tag `mp25-done` |
 
 ---
 
@@ -142,6 +142,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP22 Status 404 `[x]`** — verificato che con Cache Components/PPR `notFound()` restituisce HTTP 200 + `<meta name="robots" content="noindex">`; un 404 reale richiederebbe un Proxy con controllo dati a ogni richiesta (latenza e rate limit Jolpica). Accettato soft 404 + `noindex`; DoD: verifica produzione della UI 404 e del meta noindex, decisione documentata, lint/typecheck/test/build verdi.
 - **MP23 Qualità continua (A16) `[x]`** — axe accessibility audits su 4 pagine principali (home, gara, classifiche, pilota) con zero violazioni serious/critical; visual regression screenshots per home, gara, classifiche (baselines generate su Linux CI); coverage per gruppo (domain ≥95/90/95/95, jolpica ≥85/80/85/85, openf1 ≥80/65/70/80, f1live ≥85/65/90/85, root ≥80/70/60/80); CI pubblica report coverage, Playwright HTML report e snapshot baselines; DoD: CI verde, axe senza serious/critical, baseline stabili, soglie per gruppo rispettate.
 - **MP24 Head-to-head (A7) `[x]`** — confronto tra due piloti della stagione su gare e qualifiche: testa a testa (arrivi e qualifiche), punti, vittorie, podi, pole, giri veloci, ritiri e tabella round per round con "n/d" sui dati mancanti. Pagina `/seasons/[season]/compare?drivers=a,b` con selettori accessibili e link dal profilo pilota/nav stagione; PR #6 mergiata (`179d379`), tag `mp24-done`, CI main verde e smoke produzione 200. **DoD:** funzione pura testata (ritiri, DSQ, tempi/qualifiche assenti), provider/client testati con fixture reale, query non valida gestita senza errori, E2E dal profilo pilota, lint/typecheck/test/build/E2E verdi.
+- **MP25 Pagina circuito (A9) `[x]`** — route `/circuits/[circuitId]` con dati circuito (località, paese, lunghezza, apertura, primo GP, altitudine), mappa SVG accessibile con fallback, albo con ultime 5 edizioni (vincitore, pole, giro veloce) e record top 5 piloti/costruttori. Link da calendario e pagina gara; cache `unstable_cache` 10 min; soft 404 + `noindex` per circuiti inesistenti. **DoD:** fixture reali winners/poles Bahrain, test aggregazione (parità, dati mancanti), provider/client/route, E2E da calendario e gara, invalid id, axe, lint/typecheck/test/build/E2E verdi.
 
 ---
 
@@ -195,6 +196,10 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | MP24 | Qualifiche pilota da `/{season}/drivers/{driverId}/qualifying/` paginato, mappate in `DriverSeasonQualifying` con `race` + `result` | Riusa il pattern dei risultati pilota e la fixture reale 2023, senza nuove fonti |
 | 2026-12-13 | MP24 | H2H gara solo se entrambi classificati (`positionText` numerico); pareggi contano in `compared` ma non nelle vittorie; dati assenti mostrati come `n/d` | Evita di attribuire vittorie su ritiri/DSQ e rende espliciti i buchi storici |
 | 2026-12-13 | MP24 | Pagina `/seasons/[season]/compare` server-side con form GET, default ai primi due in classifica, supporto a uno o due `drivers` e `instant = false` | Mantiene il confronto SSR e condivisibile via URL; `connection()` senza `instant = false` genera il warning Next su dati non cache-ati durante la navigazione |
+| 2026-12-14 | MP25 | Storico circuito da `circuits/{id}/results/1/` e `circuits/{id}/qualifying/1/`, più risultati completi delle ultime 5 edizioni per il giro veloce | Endpoint mirati riducono le richieste; la gara completa serve solo per 5 round |
+| 2026-12-14 | MP25 | Cache `unstable_cache` 10 min con tag `circuit-history`; soft 404 + `noindex` per circuiti inesistenti | Dati storici quasi immutabili ma pagina dinamica; evita refetch costosi e resta coerente con MP22 |
+| 2026-12-14 | MP25 | Record top 5 con tie-break alfabetico; `CircuitEdition.winner` non-null, pole e giro veloce nullable | Gestisce parità e buchi storici senza inventare dati |
+| 2026-12-14 | MP25 | Calendario con link separati per gara e circuito (3 link per riga) | Evita link annidati non accessibili e consente l'accesso diretto alla scheda circuito |
 
 ---
 
@@ -226,6 +231,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | deepseek-v4.1-flash-free | deploy MP23 | PR #5 mergiata (`536a60f`), tag `mp23-done`; CI main verde con baseline visive; smoke produzione: home 1,48s, gara 2,57s, classifiche 6,79s; E2E gara resa deterministica in fixture | Scegliere il prossimo MP (es. A17 head-to-head) |
 | 2026-12-13 | deepseek-v4.1-flash-free | MP24 | Head-to-head piloti: provider qualifiche + fixture reale, `compareDrivers`, pagina `/seasons/[season]/compare`, selettori, link da profilo/nav, i18n it/en, E2E flusso/query non valida, axe sulla pagina confronto; lint/typecheck/297 test/build/E2E (11 pass, 3 visual skip locali) verdi; smoke locale produzione 200 in 1,54s; commit `08932b5` e PR #6 con CI/Vercel verdi | Mergiare PR #6; verificare deploy e smoke reale della pagina confronto |
 | 2026-12-13 | deepseek-v4.1-flash-free | deploy MP24 | PR #6 mergiata (`179d379`), tag `mp24-done`; CI main verde; smoke produzione `/seasons/2023/compare?drivers=max_verstappen,perez` 200 in 0,46s (primo hit 3,87s) con statistiche e tabella round | Scegliere il prossimo MP (es. A8 statistiche carriera o A9 pagina circuito) |
+| 2026-12-14 | deepseek-v4.1-flash-free | MP25 | Pagina circuito con dominio/cache/provider, mappa SVG, albo ultime 5 edizioni, record top 5, link da calendario e gara, i18n it/en, fixture reali Bahrain, test invalid id/noindex; 322 test unit, 15 E2E (3 visual skip locali), lint/typecheck/build verdi; smoke produzione `/circuits/bahrain` 200 | Scegliere il prossimo MP (es. A8 statistiche carriera o A10 timeline strategia) |
 
 ---
 
@@ -250,7 +256,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | A6 | Evoluzione del campionato per round (completata: MP20) | Alta | M | Jolpica |
 | A7 | Head-to-head tra piloti (completata: MP24) | Media | M | Jolpica |
 | A8 | Statistiche carriera pilota | Media | M | Jolpica |
-| A9 | Pagina circuito | Media | M | Jolpica + `src/data` |
+| A9 | Pagina circuito (completata: MP25) | Media | M | Jolpica + `src/data` |
 | A10 | Timeline strategia/pit | Media | M | OpenF1 / F1 live |
 | A11 | PWA e offline base | Media | M | - |
 | A12 | Confronto giri/telemetria base | Bassa | L | OpenF1 |
@@ -378,7 +384,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   Lighthouse a11y invariato.
 - **Sforzo/rischi:** M; costo dati elevato → cache persistente e caricamento solo on-demand.
 
-#### A9 — Pagina circuito
+#### A9 — Pagina circuito (completata: MP25)
 
 - **Obiettivo:** scheda circuito con dati, mappa, ultimi vincitori e record.
 - **Dati:** `src/data/f1-circuits.json`, `src/lib/circuit-map.ts`, Jolpica risultati circuito;

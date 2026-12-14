@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CircuitHistory,
   constructorSeasonResultSchema,
   constructorStandingSchema,
   driverSeasonQualifyingSchema,
@@ -121,6 +122,71 @@ const CONSTRUCTOR_STANDINGS_ROUTES = {
 const DRIVER_RESULTS_ROUTES = {
   "/ergast/f1/2023/drivers/max_verstappen/results/?limit=100&offset=0":
     loadFixture("jolpica", "driver-results-2023-verstappen.json"),
+};
+
+const CIRCUIT_WINNERS_ROUTES = {
+  "/ergast/f1/circuits/bahrain/results/1/?limit=100&offset=0": loadFixture(
+    "jolpica",
+    "circuit-winners-bahrain.json",
+  ),
+};
+
+const CIRCUIT_POLES_ROUTES = {
+  "/ergast/f1/circuits/bahrain/qualifying/1/?limit=100&offset=0": loadFixture(
+    "jolpica",
+    "circuit-poles-bahrain.json",
+  ),
+};
+
+const EMPTY_RACE_RESULTS = {
+  "/ergast/f1/2025/4/results/?limit=100&offset=0": {
+    MRData: {
+      xmlns: "",
+      series: "f1",
+      url: "",
+      limit: "100",
+      offset: "0",
+      total: "0",
+      RaceTable: { season: "2025", round: "4", Races: [] },
+    },
+  },
+  "/ergast/f1/2024/1/results/?limit=100&offset=0": {
+    MRData: {
+      xmlns: "",
+      series: "f1",
+      url: "",
+      limit: "100",
+      offset: "0",
+      total: "0",
+      RaceTable: { season: "2024", round: "1", Races: [] },
+    },
+  },
+  "/ergast/f1/2023/1/results/?limit=100&offset=0": loadFixture(
+    "jolpica",
+    "race-results-2023-01.json",
+  ),
+  "/ergast/f1/2022/1/results/?limit=100&offset=0": {
+    MRData: {
+      xmlns: "",
+      series: "f1",
+      url: "",
+      limit: "100",
+      offset: "0",
+      total: "0",
+      RaceTable: { season: "2022", round: "1", Races: [] },
+    },
+  },
+  "/ergast/f1/2021/1/results/?limit=100&offset=0": {
+    MRData: {
+      xmlns: "",
+      series: "f1",
+      url: "",
+      limit: "100",
+      offset: "0",
+      total: "0",
+      RaceTable: { season: "2021", round: "1", Races: [] },
+    },
+  },
 };
 
 const DRIVER_QUALIFYING_ROUTES = {
@@ -417,5 +483,59 @@ describe("JolpicaProvider", () => {
       ),
     ).toBe(true);
     expectValid(constructorSeasonResultSchema.array(), results);
+  });
+
+  it("maps a circuit's history with winners, poles and recent editions", async () => {
+    const { provider } = createProvider({
+      ...CIRCUIT_WINNERS_ROUTES,
+      ...CIRCUIT_POLES_ROUTES,
+      ...EMPTY_RACE_RESULTS,
+    });
+
+    const history: CircuitHistory | null = await provider.getCircuitHistory("bahrain");
+
+    expect(history).not.toBeNull();
+    expect(history?.circuit.id).toBe("bahrain");
+    expect(history?.totalEditions).toBe(22);
+    expect(history?.firstSeason).toBe(2004);
+    expect(history?.lastSeason).toBe(2025);
+    expect(history?.editions).toHaveLength(5);
+    expect(history?.editions[0].race.season).toBe(2025);
+    expect(history?.editions[0].winner.driver.id).toBe("piastri");
+    expect(history?.editions[0].pole).not.toBeNull();
+    expect(history?.wins.drivers[0].driver.id).toBe("hamilton");
+    expect(history?.wins.drivers[0].count).toBe(5);
+    expect(history?.poles.drivers[0].driver.id).toBe("hamilton");
+    expect(history?.poles.drivers[0].count).toBe(3);
+  });
+
+  it("returns null for an unknown circuit", async () => {
+    const { provider } = createProvider({
+      "/ergast/f1/circuits/unknown/results/1/?limit=100&offset=0": {
+        MRData: {
+          xmlns: "",
+          series: "f1",
+          url: "",
+          limit: "100",
+          offset: "0",
+          total: "0",
+          RaceTable: { Races: [] },
+        },
+      },
+      "/ergast/f1/circuits/unknown/qualifying/1/?limit=100&offset=0": {
+        MRData: {
+          xmlns: "",
+          series: "f1",
+          url: "",
+          limit: "100",
+          offset: "0",
+          total: "0",
+          RaceTable: { Races: [] },
+        },
+      },
+    });
+
+    const history = await provider.getCircuitHistory("unknown");
+    expect(history).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type {
   ChampionshipProgression,
+  CircuitHistory,
   ConstructorSeasonResult,
   ConstructorStanding,
   DriverSeasonQualifying,
@@ -45,6 +46,7 @@ export interface HistoricalProvider {
     season: number,
   ): Promise<ConstructorSeasonResult[]>;
   getSeasonProgression(season: number): Promise<ChampionshipProgression>;
+  getCircuitHistory(circuitId: string): Promise<CircuitHistory | null>;
 }
 
 export interface LiveProvider {

@@ -1,4 +1,5 @@
 export * from "./circuit";
+export * from "./circuit-history";
 export * from "./common";
 export * from "./constructor";
 export * from "./driver";

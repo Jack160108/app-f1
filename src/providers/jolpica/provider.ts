@@ -15,6 +15,12 @@ import {
 
 import type { ChampionshipProgression, DriverSeasonQualifying } from "@/domain";
 
+import {
+  RECENT_CIRCUIT_EDITIONS,
+  buildCircuitHistory,
+  circuitEditionKey,
+} from "@/lib/circuit-history";
+
 import { buildProgression, type ProgressionRound } from "./progression";
 import type { RawRaceWithSprint } from "./schemas";
 
@@ -140,6 +146,62 @@ export function createJolpicaProvider(
         drivers,
         constructors,
       };
+    },
+
+    async getCircuitHistory(circuitId) {
+      const [winnerRaces, poleRaces] = await Promise.all([
+        client.getCircuitWinners(circuitId),
+        client.getCircuitPoles(circuitId),
+      ]);
+
+      const winners = winnerRaces.flatMap((race) => {
+        const mappedRace = mapRace(race);
+        return race.Results.map(mapRaceResult)
+          .filter((result) => result.position === 1)
+          .map((result) => ({ race: mappedRace, result }));
+      });
+
+      const poles = poleRaces.flatMap((race) => {
+        const mappedRace = mapRace(race);
+        return race.QualifyingResults.map((result, index) =>
+          mapQualifyingResult(result, index),
+        )
+          .filter((result) => result.position === 1)
+          .map((result) => ({ race: mappedRace, result }));
+      });
+
+      const firstEntry = winners[0] ?? poles[0];
+      if (firstEntry === undefined) {
+        return null;
+      }
+
+      const recentWinners = [...winners]
+        .sort(
+          (left, right) =>
+            right.race.season - left.race.season ||
+            right.race.round - left.race.round,
+        )
+        .slice(0, RECENT_CIRCUIT_EDITIONS);
+
+      const recentResultEntries = await Promise.all(
+        recentWinners.map(async ({ race }) => {
+          const resultRaces = await client.getRaceResults(
+            race.season,
+            race.round,
+          );
+          return [
+            circuitEditionKey(race),
+            resultRaces.flatMap((item) => item.Results.map(mapRaceResult)),
+          ] as const;
+        }),
+      );
+
+      return buildCircuitHistory({
+        circuit: firstEntry.race.circuit,
+        winners,
+        poles,
+        recentResults: new Map(recentResultEntries),
+      });
     },
   };
 }

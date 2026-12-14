@@ -37,9 +37,8 @@ export function RaceCalendar({
 
         return (
           <li key={race.round} className="border-line border-b last:border-b-0">
-            <Link
-              href={`/seasons/${season}/races/${race.round}`}
-              className="group hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-accent flex items-center gap-3 px-4 py-4 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:gap-5 sm:px-5"
+            <div
+              className="group hover:bg-surface-muted focus-within:bg-surface-muted flex items-center gap-3 px-4 py-4 transition sm:gap-5 sm:px-5"
             >
               <span className="border-line bg-surface-muted font-display text-muted group-hover:border-accent group-hover:bg-accent group-hover:text-accent-contrast group-focus-visible:border-accent group-focus-visible:bg-accent group-focus-visible:text-accent-contrast flex size-10 shrink-0 items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition">
                 <span className="sr-only">
@@ -49,12 +48,18 @@ export function RaceCalendar({
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="text-ink leading-snug font-semibold">
-                  {race.name}
-                </p>
-                <p className="text-muted dark:text-subtle mt-0.5 text-sm leading-snug">
-                  {race.circuit.name}
-                </p>
+                <Link
+                  href={`/seasons/${season}/races/${race.round}`}
+                  className="text-ink hover:text-accent focus-visible:outline-accent block focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <p className="leading-snug font-semibold">{race.name}</p>
+                </Link>
+                <Link
+                  href={`/circuits/${race.circuit.id}`}
+                  className="text-muted hover:text-accent focus-visible:outline-accent block focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <p className="mt-0.5 text-sm leading-snug">{race.circuit.name}</p>
+                </Link>
                 <div className="text-subtle dark:text-subtle mt-1.5 space-y-0.5 text-xs sm:hidden">
                   <p className="flex flex-wrap items-center gap-x-1.5">
                     <time dateTime={race.date}>
@@ -84,8 +89,14 @@ export function RaceCalendar({
                 </span>
               </div>
 
-              <ChevronRightIcon className="text-subtle group-hover:text-accent size-4 shrink-0 transition group-hover:translate-x-0.5" />
-            </Link>
+              <Link
+                href={`/seasons/${season}/races/${race.round}`}
+                aria-label={translate(locale, "raceCalendar.openRace", { race: race.name })}
+                className="text-subtle group-hover:text-accent size-4 shrink-0 transition group-hover:translate-x-0.5 focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 rounded-full p-1"
+              >
+                <ChevronRightIcon />
+              </Link>
+            </div>
           </li>
         );
       })}

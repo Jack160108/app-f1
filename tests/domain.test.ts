@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   circuitSchema,
+  circuitHistorySchema,
+  circuitEditionSchema,
+  circuitDriverRecordSchema,
+  circuitConstructorRecordSchema,
   constructorSchema,
   constructorStandingSchema,
   driverSchema,
@@ -293,6 +297,229 @@ describe("Standings", () => {
         wins: -1,
         constructor,
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CircuitHistory", () => {
+  const driver = {
+    id: "max_verstappen",
+    code: "VER",
+    firstName: "Max",
+    lastName: "Verstappen",
+    nationality: "Dutch",
+    dateOfBirth: "1997-09-30",
+  };
+
+  const constructor = {
+    id: "red_bull",
+    name: "Red Bull",
+    nationality: "Austrian",
+  };
+
+  const circuit = {
+    id: "bahrain",
+    name: "Bahrain International Circuit",
+    locality: "Sakhir",
+    country: "Bahrain",
+  };
+
+  const race = {
+    season: 2023,
+    round: 1,
+    name: "Bahrain Grand Prix",
+    circuit,
+    date: "2023-03-05",
+    time: "15:00:00Z",
+  };
+
+  const winner = {
+    position: 1,
+    positionText: "1",
+    driver,
+    constructor,
+    grid: 1,
+    laps: 57,
+    status: "Finished",
+    points: 25,
+    time: { time: "1:33:56.736", millis: 5636736 },
+    fastestLap: {
+      rank: 1,
+      lap: 44,
+      time: { time: "1:36.236", millis: 5636236 },
+      averageSpeed: 202.452,
+    },
+  };
+
+  const pole = {
+    position: 1,
+    driver,
+    constructor,
+    q1: "1:30.000",
+    q2: "1:29.500",
+    q3: "1:29.000",
+  };
+
+  const edition = {
+    race,
+    winner,
+    pole,
+    fastestLap: winner,
+  };
+
+  const history = {
+    circuit,
+    editions: [edition],
+    totalEditions: 1,
+    firstSeason: 2023,
+    lastSeason: 2023,
+    wins: {
+      drivers: [{ driver, count: 1 }],
+      constructors: [{ constructor, count: 1 }],
+    },
+    poles: {
+      drivers: [{ driver, count: 1 }],
+      constructors: [{ constructor, count: 1 }],
+    },
+  };
+
+  it("accepts a valid circuit history", () => {
+    expect(circuitHistorySchema.safeParse(history).success).toBe(true);
+  });
+
+  it("accepts a circuit history with missing first/last season", () => {
+    expect(
+      circuitHistorySchema.safeParse({ ...history, firstSeason: null, lastSeason: null }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a circuit history without a circuit", () => {
+    expect(
+      circuitHistorySchema.safeParse(without(history, "circuit")).success,
+    ).toBe(false);
+  });
+
+  it("rejects negative totalEditions", () => {
+    expect(
+      circuitHistorySchema.safeParse({ ...history, totalEditions: -1 }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CircuitEdition", () => {
+  const driver = {
+    id: "max_verstappen",
+    code: "VER",
+    firstName: "Max",
+    lastName: "Verstappen",
+    nationality: "Dutch",
+    dateOfBirth: "1997-09-30",
+  };
+
+  const constructor = {
+    id: "red_bull",
+    name: "Red Bull",
+    nationality: "Austrian",
+  };
+
+  const circuit = {
+    id: "bahrain",
+    name: "Bahrain International Circuit",
+    locality: "Sakhir",
+    country: "Bahrain",
+  };
+
+  const race = {
+    season: 2023,
+    round: 1,
+    name: "Bahrain Grand Prix",
+    circuit,
+    date: "2023-03-05",
+    time: "15:00:00Z",
+  };
+
+  const winner = {
+    position: 1,
+    positionText: "1",
+    driver,
+    constructor,
+    grid: 1,
+    laps: 57,
+    status: "Finished",
+    points: 25,
+    time: { time: "1:33:56.736", millis: 5636736 },
+    fastestLap: null,
+  };
+
+  const pole = {
+    position: 1,
+    driver,
+    constructor,
+    q1: "1:30.000",
+    q2: "1:29.500",
+    q3: "1:29.000",
+  };
+
+  it("accepts a full edition", () => {
+    const edition = { race, winner, pole, fastestLap: winner };
+    expect(circuitEditionSchema.safeParse(edition).success).toBe(true);
+  });
+
+  it("accepts an edition with missing pole and fastest lap", () => {
+    const edition = { race, winner, pole: null, fastestLap: null };
+    expect(circuitEditionSchema.safeParse(edition).success).toBe(true);
+  });
+
+  it("rejects an edition without a race", () => {
+    expect(
+      circuitEditionSchema.safeParse({ winner, pole, fastestLap: winner }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an edition without a winner", () => {
+    expect(
+      circuitEditionSchema.safeParse({ race, pole, fastestLap: winner }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CircuitRecord", () => {
+  const driver = {
+    id: "max_verstappen",
+    code: "VER",
+    firstName: "Max",
+    lastName: "Verstappen",
+    nationality: "Dutch",
+    dateOfBirth: "1997-09-30",
+  };
+
+  const constructor = {
+    id: "red_bull",
+    name: "Red Bull",
+    nationality: "Austrian",
+  };
+
+  it("accepts a driver record with positive count", () => {
+    expect(
+      circuitDriverRecordSchema.safeParse({ driver, count: 1 }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a driver record with zero count", () => {
+    expect(
+      circuitDriverRecordSchema.safeParse({ driver, count: 0 }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a constructor record with positive count", () => {
+    expect(
+      circuitConstructorRecordSchema.safeParse({ constructor, count: 1 }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a constructor record with zero count", () => {
+    expect(
+      circuitConstructorRecordSchema.safeParse({ constructor, count: 0 }).success,
     ).toBe(false);
   });
 });

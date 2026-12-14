@@ -101,6 +101,8 @@ export interface JolpicaClient {
   ): Promise<RawRaceWithResults[]>;
   getSeasonResults(season: number): Promise<RawRaceWithResults[]>;
   getSeasonSprintResults(season: number): Promise<RawRaceWithSprint[]>;
+  getCircuitWinners(circuitId: string): Promise<RawRaceWithResults[]>;
+  getCircuitPoles(circuitId: string): Promise<RawRaceWithQualifying[]>;
 }
 
 export class JolpicaResponseError extends Error {
@@ -572,6 +574,42 @@ export function createJolpicaClient(
         pages.map((page) => page.MRData.RaceTable.Races),
         (race) => race.SprintResults,
         (race, SprintResults) => ({ ...race, SprintResults }),
+      );
+    },
+
+    async getCircuitWinners(circuitId) {
+      assertEntityId(circuitId, "circuitId");
+      const ttlMs = cacheTtl.ttlForSeason(new Date().getUTCFullYear());
+      const path = `${baseUrl}circuits/${encodeURIComponent(circuitId)}/results/1/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawResultsResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithResults, RawResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.Results,
+        (race, Results) => ({ ...race, Results }),
+      );
+    },
+
+    async getCircuitPoles(circuitId) {
+      assertEntityId(circuitId, "circuitId");
+      const ttlMs = cacheTtl.ttlForSeason(new Date().getUTCFullYear());
+      const path = `${baseUrl}circuits/${encodeURIComponent(circuitId)}/qualifying/1/`;
+      const pages = await collectPages(
+        (query) => paginatedUrl(path, query),
+        (url) => request(url, rawQualifyingResponseSchema, ttlMs),
+        (page) => page.MRData,
+        pageSize,
+        maxPages,
+      );
+      return mergeBySeasonRound<RawRaceWithQualifying, RawQualifyingResult>(
+        pages.map((page) => page.MRData.RaceTable.Races),
+        (race) => race.QualifyingResults,
+        (race, QualifyingResults) => ({ ...race, QualifyingResults }),
       );
     },
   };

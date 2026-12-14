@@ -142,6 +142,12 @@ export default async function RacePage({
                   <ExternalLinkIcon />
                 </a>
               ) : null}
+              <Link
+                href={`/circuits/${race.circuit.id}`}
+                className="border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted focus-visible:outline-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {t("race.circuitDetails")}
+              </Link>
               {race.circuit.url !== null && race.circuit.url !== undefined ? (
                 <a
                   href={race.circuit.url}
