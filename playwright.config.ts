@@ -45,6 +45,10 @@ export default defineConfig({
     env: {
       PITWALL_E2E_FIXTURES: "1",
       PITWALL_E2E_DIST: ".next-e2e",
+      F1_LIVE_REPLAY_FILE: "tests/fixtures/f1-live/imola-2024-live.jsonl",
+      F1_LIVE_REPLAY_SESSION_FILE:
+        "tests/fixtures/f1-live/imola-2024-subscribe.json",
+      F1_LIVE_REPLAY_INTERVAL_MS: "60000",
     },
   },
 });

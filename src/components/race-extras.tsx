@@ -11,8 +11,10 @@ import type {
 } from "@/providers/openf1/types";
 import { compoundClasses } from "@/lib/compounds";
 import { formatCountry } from "@/lib/format";
+import type { RaceControlEntry } from "@/lib/race-control";
 import type { Locale, MessageKey, Translate } from "@/lib/i18n";
 
+import { RaceControlFeed } from "./race-control-feed";
 import { SectionHeading } from "./ui/section-heading";
 import { useI18n } from "./i18n-provider";
 
@@ -199,6 +201,24 @@ function groupStints(
     grouped.set(stint.driverNumber, list);
   }
   return grouped;
+}
+
+function toRaceControlEntries(extras: RaceExtras): RaceControlEntry[] {
+  return extras.raceControl.map((message, index) => ({
+    id: `${message.date}-${index}`,
+    date: message.date,
+    lap: message.lap,
+    category: message.category,
+    flag: message.flag,
+    scope: message.scope,
+    driver:
+      message.driverNumber === null
+        ? null
+        : driverLabel(extras.drivers, message.driverNumber),
+    sector: null,
+    status: null,
+    message: message.message,
+  }));
 }
 
 interface DriverPace {
@@ -437,6 +457,7 @@ function ExtrasContent({
   );
   const pace = computePace(extras);
   const positionEvolution = computePositionEvolution(extras);
+  const raceControl = toRaceControlEntries(extras);
   const latestInterval = new Map<number, number | string | null>();
   for (const interval of extras.intervals) {
     latestInterval.set(interval.driverNumber, interval.interval);
@@ -668,44 +689,10 @@ function ExtrasContent({
           <h3 className="font-display text-ink text-lg font-bold tracking-tight">
             {t("extras.raceControl")}
           </h3>
-          <div tabIndex={0} className="mt-3 max-h-64 space-y-2 overflow-y-auto">
-            {extras.raceControl.length === 0 ? (
-              <p className="text-muted text-sm">{t("extras.noMessages")}</p>
-            ) : (
-              extras.raceControl.map((message, index) => (
-                <div
-                  key={`${message.date}-${index}`}
-                  className="text-muted text-sm"
-                >
-                  <p className="text-muted flex flex-wrap items-center gap-2 text-xs">
-                    {message.lap !== null ? (
-                      <span className="font-mono">{t("live.lapShort", { lap: message.lap })}</span>
-                    ) : null}
-                    <span className="bg-surface-muted text-muted rounded px-1.5 py-0.5 font-semibold uppercase">
-                      {message.category}
-                    </span>
-                    {message.flag !== null ? (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                        {message.flag}
-                      </span>
-                    ) : null}
-                    {message.scope !== null ? (
-                      <span>{message.scope}</span>
-                    ) : null}
-                    {message.driverNumber !== null ? (
-                      <span>
-                        {driverLabel(extras.drivers, message.driverNumber)}
-                      </span>
-                    ) : null}
-                    <span className="tabular-nums">
-                      {formatTime(message.date, locale)}
-                    </span>
-                  </p>
-                  <p className="mt-0.5">{message.message}</p>
-                </div>
-              ))
-            )}
-          </div>
+          <RaceControlFeed
+            entries={raceControl}
+            emptyMessage={t("extras.noMessages")}
+          />
         </section>
 
         <section className="border-line bg-surface rounded-2xl border p-4 shadow-sm">

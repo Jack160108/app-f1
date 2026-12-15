@@ -454,6 +454,19 @@ const it = {
   "live.stoppedShort": "Stop",
   "live.lapShort": "G{lap}",
 
+  "raceControl.search": "Cerca",
+  "raceControl.searchPlaceholder": "Messaggio, pilota, bandiera…",
+  "raceControl.category": "Categoria",
+  "raceControl.flag": "Bandiera",
+  "raceControl.driver": "Pilota",
+  "raceControl.limit": "Mostra",
+  "raceControl.all": "Tutti",
+  "raceControl.limitLast": "Ultimi {count}",
+  "raceControl.count": "{shown} di {total} messaggi",
+  "raceControl.clear": "Azzera filtri",
+  "raceControl.noMatches": "Nessun messaggio corrisponde ai filtri.",
+  "raceControl.aria": "Messaggi direzione gara",
+
   "map.unavailableTitle": "Tracciato non disponibile per questo circuito",
   "map.unavailableDescription":
     "I dati di posizione sono comunque visibili nella classifica sotto.",
@@ -1029,6 +1042,19 @@ const en: Record<MessageKey, string> = {
   "live.retiredShort": "RET",
   "live.stoppedShort": "Stop",
   "live.lapShort": "L{lap}",
+
+  "raceControl.search": "Search",
+  "raceControl.searchPlaceholder": "Message, driver, flag…",
+  "raceControl.category": "Category",
+  "raceControl.flag": "Flag",
+  "raceControl.driver": "Driver",
+  "raceControl.limit": "Show",
+  "raceControl.all": "All",
+  "raceControl.limitLast": "Last {count}",
+  "raceControl.count": "{shown} of {total} messages",
+  "raceControl.clear": "Clear filters",
+  "raceControl.noMatches": "No messages match the filters.",
+  "raceControl.aria": "Race control messages",
 
   "map.unavailableTitle": "Track map not available for this circuit",
   "map.unavailableDescription":

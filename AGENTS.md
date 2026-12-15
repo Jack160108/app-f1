@@ -10,11 +10,11 @@
 
 | Campo | Valore |
 | --- | --- |
-| Mini-progetto corrente | **MP26 (A8 statistiche carriera) completato; scegliere il prossimo MP** |
-| Ultimo completato | MP26: sezione carriera nella pagina pilota (totali, stagioni, pole, giri veloci) |
-| Prossima azione concreta | Scegliere il prossimo MP dal backlog (es. A10 timeline strategia o A13 race control filtrabile) |
+| Mini-progetto corrente | **MP27 (A13 race control filtrabile) completato; scegliere il prossimo MP** |
+| Ultimo completato | MP27: feed direzione gara condiviso con filtri categoria/bandiera/pilota, ricerca, ultimi N e contatore |
+| Prossima azione concreta | Scegliere il prossimo MP dal backlog (es. A10 timeline strategia, A11 PWA o A15 SEO) |
 | Blocchi / domande aperte | OpenF1 blocca anche lo storico durante le sessioni live e l'accesso autenticato è a pagamento; nessuna sessione live reale (live testato via replay) |
-| Ultimo commit | MP26 su `main`; tag `mp26-done` |
+| Ultimo commit | MP27 su `main`; tag `mp27-done` |
 
 ---
 
@@ -144,6 +144,7 @@ Legenda: `[ ]` da fare, `[~]` in corso, `[x]` completato. Ogni MP ha una DoD ver
 - **MP24 Head-to-head (A7) `[x]`** — confronto tra due piloti della stagione su gare e qualifiche: testa a testa (arrivi e qualifiche), punti, vittorie, podi, pole, giri veloci, ritiri e tabella round per round con "n/d" sui dati mancanti. Pagina `/seasons/[season]/compare?drivers=a,b` con selettori accessibili e link dal profilo pilota/nav stagione; PR #6 mergiata (`179d379`), tag `mp24-done`, CI main verde e smoke produzione 200. **DoD:** funzione pura testata (ritiri, DSQ, tempi/qualifiche assenti), provider/client testati con fixture reale, query non valida gestita senza errori, E2E dal profilo pilota, lint/typecheck/test/build/E2E verdi.
 - **MP25 Pagina circuito (A9) `[x]`** — route `/circuits/[circuitId]` con dati circuito (località, paese, lunghezza, apertura, primo GP, altitudine), mappa SVG accessibile con fallback, albo con ultime 5 edizioni (vincitore, pole, giro veloce) e record top 5 piloti/costruttori. Link da calendario e pagina gara; cache `unstable_cache` 10 min; soft 404 + `noindex` per circuiti inesistenti. **DoD:** fixture reali winners/poles Bahrain, test aggregazione (parità, dati mancanti), provider/client/route, E2E da calendario e gara, invalid id, axe, lint/typecheck/test/build/E2E verdi.
 - **MP26 Statistiche carriera pilota (A8) `[x]`** — sezione "Carriera" nella pagina pilota con totali (stagioni, gare, vittorie, podi, pole, giri veloci) e tabella per stagione; dominio `DriverCareer`, aggregazione pura `buildDriverCareer`, client `/drivers/{id}/results/` + `/drivers/{id}/qualifying/1/`, provider `getDriverCareer`, cache `unstable_cache` 6h. Degrado senza errori se manca la carriera. **DoD:** fixture reali Kubica (99 gare, 1 vittoria, 1 pole, 1 giro veloce), test aggregazione (stagioni, pole, dati mancanti), client/provider/componente, E2E dal profilo pilota, axe, lint/typecheck/test/build/E2E verdi.
+- **MP27 Race control filtrabile (A13) `[x]`** — componente condiviso `RaceControlFeed` per feed direzione gara di extras gara e pagina live, con filtri client-side per categoria, bandiera e pilota, ricerca testuale, limite "ultimi N", contatore `aria-live` e azzeramento filtri; normalizzazione pura in `src/lib/race-control.ts` (OpenF1 + F1 Live), mappatura driver OpenF1, i18n it/en. **DoD:** test filtro/opzioni/limite, test componente (ricerca, stato vuoto, reset), E2E live in replay, axe invariato, lint/typecheck/test/build/E2E verdi.
 
 ---
 
@@ -204,6 +205,9 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-14 | MP26 | Carriera da `/drivers/{id}/results/` (tutto lo storico) + `/drivers/{id}/qualifying/1/` (solo pole), aggregate per stagione in `buildDriverCareer` | I risultati coprono gare/vittorie/podi/FL/stagioni; le pole filtrate costano 1–2 pagine invece di tutta la carriera di qualifiche |
 | 2026-12-14 | MP26 | Cache carriera `unstable_cache` + client TTL 6h con tag `driver-career`; pagina pilota `maxDuration = 60` | Include la stagione in corso: 6h ammortizza 5–7 richieste e aggiorna dopo un GP; il primo hit a freddo può superare i 10s |
 | 2026-12-14 | MP26 | Giro veloce da `fastestLap.rank === 1`, podio da `position <= 3`, stagioni/record dai risultati; punti e sprint esclusi | La spec chiede vittorie/pole/podi/FL/stagioni, non i punti; i punti sprint richiederebbero un endpoint extra |
+| 2026-12-15 | MP27 | Componente condiviso `RaceControlFeed` + normalizzazione pura `src/lib/race-control.ts` per OpenF1 e F1 Live; filtri client-side su categoria/bandiera/pilota, ricerca, ultimi N e contatore `aria-live` | Un solo feed per extras e live, logica testabile senza rete e driver OpenF1 mappato sul codice pilota |
+| 2026-12-15 | MP27 | Limite "ultimi 50/100/200" invece di una libreria di virtualizzazione | Tiene il DOM limitato senza nuove dipendenze; il filtro è opzionale e il default resta "tutti" |
+| 2026-12-15 | MP27 | E2E live con replay `imola-2024` e intervallo 60s in Playwright | Rende deterministico il feed (9 messaggi iniziali dal keyframe) senza aspettare il replay completo e senza sessioni reali |
 
 ---
 
@@ -237,6 +241,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | 2026-12-13 | deepseek-v4.1-flash-free | deploy MP24 | PR #6 mergiata (`179d379`), tag `mp24-done`; CI main verde; smoke produzione `/seasons/2023/compare?drivers=max_verstappen,perez` 200 in 0,46s (primo hit 3,87s) con statistiche e tabella round | Scegliere il prossimo MP (es. A8 statistiche carriera o A9 pagina circuito) |
 | 2026-12-14 | deepseek-v4.1-flash-free | MP25 | Pagina circuito con dominio/cache/provider, mappa SVG, albo ultime 5 edizioni, record top 5, link da calendario e gara, i18n it/en, fixture reali Bahrain, test invalid id/noindex; 322 test unit, 15 E2E (3 visual skip locali), lint/typecheck/build verdi; smoke produzione `/circuits/bahrain` 200 | Scegliere il prossimo MP (es. A8 statistiche carriera o A10 timeline strategia) |
 | 2026-12-14 | deepseek-v4.1-flash-free | MP26 | Statistiche carriera: dominio `DriverCareer`, `buildDriverCareer`, client `/drivers/{id}/results/` + `/drivers/{id}/qualifying/1/`, provider + cache 6h, sezione con 6 StatTile e tabella per stagione, i18n it/en, fixture reali Kubica; 331 test unit, 15 E2E (3 visual skip locali), lint/typecheck/build/coverage verdi | Commit + tag `mp26-done`; scegliere il prossimo MP (es. A10 timeline strategia o A13 race control filtrabile) |
+| 2026-12-15 | deepseek-v4.1-flash-free | MP27 | Race control filtrabile: componente condiviso `RaceControlFeed` in extras e live, normalizzazione `src/lib/race-control.ts`, filtri categoria/bandiera/pilota, ricerca, ultimi N, contatore `aria-live`, i18n it/en, E2E live replay deterministico; 348 test unit, 16 E2E (3 visual skip locali), lint/typecheck/build verdi | Commit + tag `mp27-done`; scegliere il prossimo MP (es. A10 timeline strategia, A11 PWA o A15 SEO) |
 
 ---
 
@@ -265,7 +270,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
 | A10 | Timeline strategia/pit | Media | M | OpenF1 / F1 live |
 | A11 | PWA e offline base | Media | M | - |
 | A12 | Confronto giri/telemetria base | Bassa | L | OpenF1 |
-| A13 | Race control filtrabile | Media | S | F1 live / OpenF1 |
+| A13 | Race control filtrabile (completata: MP27) | Media | S | F1 live / OpenF1 |
 | A14 | Meteo storico e condizioni | Bassa | M | OpenF1 |
 | A15 | SEO, sitemap e structured data | Media | S | - |
 | A16 | Qualità continua (axe, visual, coverage) | Alta | M | - |
@@ -447,7 +452,7 @@ Formato: `YYYY-MM-DD | MP | Decisione | Motivo`
   nessuna chiamata dal client alle API esterne.
 - **Sforzo/rischi:** L; payload grandi e quota OpenF1 → limitare campioni e giri.
 
-#### A13 — Race control filtrabile
+#### A13 — Race control filtrabile (completata: MP27)
 
 - **Obiettivo:** filtrare messaggi direzione gara e bandiere per tipo/pilota/sessione.
 - **Dati:** F1 live/OpenF1 race control già disponibili in `race-extras.tsx`.

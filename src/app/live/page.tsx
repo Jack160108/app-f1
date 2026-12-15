@@ -6,6 +6,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
 import { LiveTrackMap } from "@/components/live-track-map";
+import { RaceControlFeed } from "@/components/race-control-feed";
 import {
   liveSessionSchema,
   liveSnapshotSchema,
@@ -17,6 +18,10 @@ import {
 import { compoundClasses } from "@/lib/compounds";
 import { formatCircuitLocation, formatRaceDate } from "@/lib/format";
 import { getCircuitMap } from "@/lib/circuit-map";
+import {
+  raceControlFlagClasses,
+  type RaceControlEntry,
+} from "@/lib/race-control";
 import { useI18n } from "@/components/i18n-provider";
 import type { Locale, MessageKey, Translate } from "@/lib/i18n";
 
@@ -270,34 +275,6 @@ function formatTrackLabel(value: string, t: Translate): string {
   return labelKey === undefined ? value : t(labelKey);
 }
 
-function flagClasses(flag: string): string {
-  switch (flag.toLowerCase().replace(/[^a-z]/g, "")) {
-    case "yellow":
-    case "doubleyellow":
-    case "sc":
-    case "safetycar":
-    case "vsc":
-    case "vscending":
-      return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300";
-    case "red":
-      return "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300";
-    case "green":
-    case "allclear":
-    case "clear":
-      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
-    case "blue":
-      return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
-    case "black":
-      return "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900";
-    case "white":
-      return "border border-line bg-white text-zinc-900 dark:bg-zinc-200 dark:text-zinc-900";
-    case "chequered":
-      return "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200";
-    default:
-      return "bg-surface-muted text-muted";
-  }
-}
-
 export default function LivePage() {
   const { t, locale } = useI18n();
   const { session, snapshot, lastRace, nextRace, loading, connected, error } =
@@ -353,6 +330,20 @@ export default function LivePage() {
   const messages = snapshot?.messages ?? [];
   const flags = snapshot?.flags ?? [];
   const weather = snapshot?.weather ?? null;
+  const raceControlEntries: RaceControlEntry[] = messages.map(
+    (message, index) => ({
+      id: `${message.utc ?? "message"}-${index}`,
+      date: message.utc,
+      lap: message.lap,
+      category: message.category,
+      flag: message.flag,
+      scope: message.scope,
+      driver: null,
+      sector: message.sector,
+      status: message.status,
+      message: message.message,
+    }),
+  );
 
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
@@ -710,48 +701,10 @@ export default function LivePage() {
                 eyebrow={t("live.raceControlEyebrow")}
                 title={t("live.raceControlTitle")}
               />
-              <div className="border-line bg-surface mt-3 max-h-80 space-y-3 overflow-y-auto rounded-2xl border p-4 shadow-sm">
-                {messages.length === 0 ? (
-                  <p className="text-muted text-sm">{t("live.noMessages")}</p>
-                ) : (
-                  messages.map((message, index) => (
-                    <div
-                      key={`${message.utc ?? "message"}-${index}`}
-                      className="border-line text-ink border-b pb-3 text-sm last:border-0 last:pb-0"
-                    >
-                      <p className="text-muted flex flex-wrap items-center gap-2 text-xs">
-                        {message.lap !== null ? (
-                          <span className="font-mono tabular-nums">
-                            {t("live.lapShort", { lap: message.lap })}
-                          </span>
-                        ) : null}
-                        {message.category !== null ? (
-                          <span className="bg-surface-muted rounded-full px-1.5 py-0.5 font-semibold uppercase">
-                            {message.category}
-                          </span>
-                        ) : null}
-                        {message.flag !== null ? (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 font-semibold uppercase ${flagClasses(message.flag)}`}
-                          >
-                            {message.flag}
-                          </span>
-                        ) : null}
-                        {message.scope !== null ? (
-                          <span>{message.scope}</span>
-                        ) : null}
-                        {message.sector !== null ? (
-                          <span>S{message.sector}</span>
-                        ) : null}
-                        {message.status !== null ? (
-                          <span>{message.status}</span>
-                        ) : null}
-                      </p>
-                      <p className="mt-1">{message.message}</p>
-                    </div>
-                  ))
-                )}
-              </div>
+              <RaceControlFeed
+                entries={raceControlEntries}
+                emptyMessage={t("live.noMessages")}
+              />
             </section>
 
             <section aria-labelledby="flags-title">
@@ -767,7 +720,7 @@ export default function LivePage() {
                   flags.map((flag) => (
                     <span
                       key={flag}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${flagClasses(flag)}`}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${raceControlFlagClasses(flag)}`}
                     >
                       {formatTrackLabel(flag, t)}
                     </span>
